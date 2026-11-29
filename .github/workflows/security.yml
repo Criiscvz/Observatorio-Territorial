@@ -55,7 +55,9 @@ jobs:
           node-version: '24.17.0'
           package-manager-cache: false
       - name: Repository and workflow regressions
-        run: node --test scripts/test-repository-hygiene.mjs scripts/security-workflow.test.mjs
+        run: |
+          node --test scripts/test-repository-hygiene.mjs scripts/security-workflow.test.mjs
+          python3 -B -m unittest discover -s scripts -p 'test_line_coverage.py'
       - name: Synthetic Docker context only
         run: node scripts/test-docker-context-hygiene.mjs
       - name: Synthetic API and static-asset ingress
@@ -124,7 +126,7 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, dom, xml, xmlwriter, simplexml, sqlite3, pdo_sqlite, pdo_pgsql, gd, zip, intl, bcmath, mongodb-2.5.2
-          coverage: none
+          coverage: pcov
           tools: composer:v2
         env:
           fail-fast: true
@@ -140,11 +142,14 @@ jobs:
         run: php artisan package:discover --ansi
       - name: Read-only registered HTTP entrypoint inventory
         run: php scripts/inventory-http-entrypoints.php > /tmp/observatorio-http-entrypoints.json
-      - name: SQLite suite
+      - name: SQLite suite and line coverage
         env:
           TEST_MONGO_HOST: 127.0.0.1
           TEST_MONGO_PORT: ${{ job.services.mongodb.ports['27017'] }}
-        run: php vendor/bin/phpunit --no-progress
+        run: php -d "pcov.directory=$PWD/app" vendor/bin/phpunit --no-progress --coverage-clover="$RUNNER_TEMP/backend-coverage.xml"
+      - name: Summarize Laravel line coverage
+        shell: bash
+        run: python3 ../scripts/report-line-coverage.py clover "$RUNNER_TEMP/backend-coverage.xml" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: PostgreSQL 16 JSONB and isolation suites
         env:
           TEST_MONGO_HOST: 127.0.0.1
@@ -184,8 +189,11 @@ jobs:
         run: npm run lint
       - name: Prove quality checks reject invalid synthetic code
         run: npm run test:quality
-      - name: Frontend unit tests
-        run: npm test -- --watch=false
+      - name: Frontend unit tests and line coverage
+        run: npm run test:coverage
+      - name: Summarize Angular line coverage
+        shell: bash
+        run: python3 ../scripts/report-line-coverage.py vitest coverage/frontend/coverage-summary.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Authenticated Gmail verification relay regressions
         run: npm run test:verification-relay
       - name: Production SPA build with a same-origin API path
