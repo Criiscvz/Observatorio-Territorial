@@ -77,7 +77,7 @@ test('line coverage is measured by the existing suites and summarized without pu
   assert(sqlite.includes('--coverage-clover="$RUNNER_TEMP/backend-coverage.xml"'));
   assert(sqlite.includes('report-line-coverage.py clover "$RUNNER_TEMP/backend-coverage.xml" --minimum 64'));
   const frontend = source.slice(source.indexOf('\n  frontend:'), source.indexOf('\n  result:'));
-  assert(frontend.includes('report-line-coverage.py vitest coverage/frontend/coverage-summary.json'));
+  assert(frontend.includes('report-line-coverage.py vitest coverage/frontend/coverage-summary.json --minimum 69'));
   assert(frontend.indexOf('run: npm run test:coverage') < frontend.indexOf('report-line-coverage.py vitest'));
   assert.equal((source.match(/shell: bash\n\s+run: python3 .* \| tee -a "\$GITHUB_STEP_SUMMARY"/g) ?? []).length, 2);
   assert(source.includes("python3 -B -m unittest discover -s scripts -p 'test_line_coverage.py'"));

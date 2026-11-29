@@ -275,13 +275,26 @@ Vitest y PHPUnit quedan en el runner.
 
 La medición local de 69,61 % en Angular se hizo con Node 22.19.0. Al repetir
 las 588 pruebas en Windows con Node 24.17.0, la cobertura fue 3.453 de 5.160
-(66,92 % con el mismo redondeo del resumen de CI). Se registra la
-medición de CI como referencia hasta alcanzar el 69 % propuesto en esa
-versión de Node.
+(66,92 % con el mismo redondeo del resumen de CI). El 66,94 % de GitHub
+Actions se usó como línea base para ampliar las pruebas con esa versión
+de Node.
 
 El mínimo de Laravel se compara con los conteos exactos del informe Clover.
 Un porcentaje inferior o un informe ausente o inválido hace fallar
 `Resultado`. La selección PostgreSQL conserva su ejecución independiente.
+
+### Pruebas de acceso y mínimo de Angular
+
+Se añadieron 32 pruebas sobre `341b34e`. Cubren las rutas de autenticación y
+roles, los permisos que devuelve el servidor para administradores y
+supervisores, los rechazos al guardar, el registro según el estado de la
+verificación de correo y el aviso de suscripción. Las verificaciones de
+autorización de la API siguen cubiertas por las pruebas de Laravel.
+
+Con Node 24.17.0, la suite local aprobó 620 pruebas y ejecutó 3.583 de 5.160
+líneas (69,44 %). El workflow exige un mínimo global de 69 % de líneas para
+Angular y conserva el 64 % para la suite general de Laravel. Compara los
+conteos exactos para decidir el resultado.
 
 Referencias: [configuración de typescript-eslint](https://typescript-eslint.io/users/configs/),
 [herramientas oficiales angular-eslint](https://github.com/angular-eslint/angular-eslint),

@@ -191,9 +191,9 @@ jobs:
         run: npm run test:quality
       - name: Frontend unit tests and line coverage
         run: npm run test:coverage
-      - name: Summarize Angular line coverage
+      - name: Require Angular line coverage
         shell: bash
-        run: python3 ../scripts/report-line-coverage.py vitest coverage/frontend/coverage-summary.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 ../scripts/report-line-coverage.py vitest coverage/frontend/coverage-summary.json --minimum 69 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Authenticated Gmail verification relay regressions
         run: npm run test:verification-relay
       - name: Production SPA build with a same-origin API path
