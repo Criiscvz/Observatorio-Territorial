@@ -147,9 +147,9 @@ jobs:
           TEST_MONGO_HOST: 127.0.0.1
           TEST_MONGO_PORT: ${{ job.services.mongodb.ports['27017'] }}
         run: php -d "pcov.directory=$PWD/app" vendor/bin/phpunit --no-progress --coverage-clover="$RUNNER_TEMP/backend-coverage.xml"
-      - name: Summarize Laravel line coverage
+      - name: Require Laravel line coverage
         shell: bash
-        run: python3 ../scripts/report-line-coverage.py clover "$RUNNER_TEMP/backend-coverage.xml" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 ../scripts/report-line-coverage.py clover "$RUNNER_TEMP/backend-coverage.xml" --minimum 64 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: PostgreSQL 16 JSONB and isolation suites
         env:
           TEST_MONGO_HOST: 127.0.0.1

@@ -262,6 +262,27 @@ de las suites de CI con SQLite y PostgreSQL 16. El subconjunto local de
 importación, contratos, repositorios y arquitectura aprobó 187 pruebas en
 SQLite, con 8 omisiones propias de PostgreSQL, y 195 en PostgreSQL 16.
 
+### Cobertura en GitHub Actions · 29 de noviembre de 2026
+
+El workflow mide líneas durante las suites que ya ejecuta. Publica el
+porcentaje y los conteos en el resumen de cada ejecución. Los informes de
+Vitest y PHPUnit quedan en el runner.
+
+| Suite | Medición inicial de CI | Mínimo obligatorio |
+|---|---:|---:|
+| Angular, Node 24.17.0 y Vitest V8 | 3.454 de 5.160 (66,94 %) | Pendiente |
+| Laravel, suite general con SQLite, MongoDB y PCOV | 5.324 de 8.178 (65,10 %) | 64 % |
+
+La medición local de 69,61 % en Angular se hizo con Node 22.19.0. Al repetir
+las 588 pruebas en Windows con Node 24.17.0, la cobertura fue 3.453 de 5.160
+(66,92 % con el mismo redondeo del resumen de CI). Se registra la
+medición de CI como referencia hasta alcanzar el 69 % propuesto en esa
+versión de Node.
+
+El mínimo de Laravel se compara con los conteos exactos del informe Clover.
+Un porcentaje inferior o un informe ausente o inválido hace fallar
+`Resultado`. La selección PostgreSQL conserva su ejecución independiente.
+
 Referencias: [configuración de typescript-eslint](https://typescript-eslint.io/users/configs/),
 [herramientas oficiales angular-eslint](https://github.com/angular-eslint/angular-eslint),
 [niveles de PHPStan](https://phpstan.org/user-guide/rule-levels).

@@ -75,7 +75,7 @@ test('line coverage is measured by the existing suites and summarized without pu
   assert(source.includes('coverage: pcov'));
   assert(sqlite.includes('pcov.directory=$PWD/app'));
   assert(sqlite.includes('--coverage-clover="$RUNNER_TEMP/backend-coverage.xml"'));
-  assert(sqlite.includes('report-line-coverage.py clover "$RUNNER_TEMP/backend-coverage.xml"'));
+  assert(sqlite.includes('report-line-coverage.py clover "$RUNNER_TEMP/backend-coverage.xml" --minimum 64'));
   const frontend = source.slice(source.indexOf('\n  frontend:'), source.indexOf('\n  result:'));
   assert(frontend.includes('report-line-coverage.py vitest coverage/frontend/coverage-summary.json'));
   assert(frontend.indexOf('run: npm run test:coverage') < frontend.indexOf('report-line-coverage.py vitest'));
