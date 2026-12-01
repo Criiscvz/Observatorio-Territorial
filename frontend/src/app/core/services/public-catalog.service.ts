@@ -7,9 +7,10 @@ import { CatalogPage, CatalogPublicationType } from '../models/publicacion/publi
 export class PublicCatalogService {
   private readonly api = inject(ApiService);
 
-  getPage(departmentId: string, type: CatalogPublicationType, page = 1, query = ''): Observable<CatalogPage> {
+  getPage(departmentId: string | null, type: CatalogPublicationType, page = 1, query = ''): Observable<CatalogPage> {
     return this.api.get<CatalogPage>('/publico/publicaciones', {
-      departamento_id: departmentId, tipo: type, page: String(page), per_page: '20', q: query,
+      ...(departmentId ? { departamento_id: departmentId } : {}),
+      tipo: type, page: String(page), per_page: '20', q: query,
     });
   }
 }

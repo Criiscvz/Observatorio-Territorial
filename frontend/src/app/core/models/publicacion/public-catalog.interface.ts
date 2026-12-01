@@ -13,6 +13,7 @@ export interface CatalogPublication {
   fecha_publicacion: string | null;
   fecha_recepcion: string | null;
   departamento_id: string | null;
+  categoria?: { id: string; nombre: string; color: string | null } | null;
   solo_suscriptores: boolean;
   bloqueado: boolean;
   link_url: string | null;

@@ -13,4 +13,15 @@ describe('PublicCatalogService', () => {
     expect(api.get).toHaveBeenCalledExactlyOnceWith('/publico/publicaciones',{departamento_id:'dep-id',tipo:'LIBRO',page:'3',per_page:'20',q:'Pérez'});
     expect(value).toBe(expected);
   });
+
+  it('consulta el catálogo general por tipo cuando el Barómetro no tiene observatorio', () => {
+    const api = { get: vi.fn(() => of({ data: [] })) };
+    TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
+
+    TestBed.inject(PublicCatalogService).getPage(null, 'REPORTE', 2).subscribe();
+
+    expect(api.get).toHaveBeenCalledExactlyOnceWith('/publico/publicaciones', {
+      tipo: 'REPORTE', page: '2', per_page: '20', q: '',
+    });
+  });
 });
