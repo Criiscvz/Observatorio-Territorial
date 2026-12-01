@@ -1,7 +1,6 @@
-import { Articulo } from '@core/services/articulos.service';
-import { Reporte } from '@core/services/reportes.service';
-import { ObservatorioPublicacion } from '@core/models/publicacion/publicacion.interface';
-import { CatalogPublication } from '@core/models/publicacion/public-catalog.interface';
+import type { LegacyLibraryArticle, LegacyLibraryReport } from '@core/models/publicacion/legacy-library.interface';
+import type { ObservatorioPublicacion } from '@core/models/publicacion/publicacion.interface';
+import type { CatalogPublication } from '@core/models/publicacion/public-catalog.interface';
 
 export type PublicLibraryType = 'ARTICULO' | 'REPORTE' | 'LIBRO';
 export interface PublicLibraryPublication {
@@ -31,12 +30,12 @@ function pdfUrl(value: string | null | undefined): string | null {
 }
 
 export function toPublicLibraryItem(
-  item: Articulo | Reporte | ObservatorioPublicacion | CatalogPublication,
+  item: LegacyLibraryArticle | LegacyLibraryReport | ObservatorioPublicacion | CatalogPublication,
   type: PublicLibraryType,
   subscriberAccess: boolean,
 ): PublicLibraryPublication {
-  const article = item as Articulo;
-  const report = item as Reporte;
+  const article = item as LegacyLibraryArticle;
+  const report = item as LegacyLibraryReport;
   const publication = item as ObservatorioPublicacion;
   const subscriberOnly = ('visibilidad' in item && item.visibilidad === 'suscriptor') || publication.solo_suscriptores;
   const locked = item.bloqueado === true || (!!subscriberOnly && !subscriberAccess);

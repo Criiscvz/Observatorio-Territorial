@@ -11,13 +11,36 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CategoriaDataset, CategoriaDatasetItem } from '@core/models';
+import type { CatalogPublication } from '@core/models/publicacion/public-catalog.interface';
 import { CategoriaService } from '@core/services/categoria.service';
-import { ArticulosService, Articulo } from '@core/services/articulos.service';
-import { ReportesService, Reporte } from '@core/services/reportes.service';
+import { PublicCatalogService } from '@core/services/public-catalog.service';
 import { AuthService } from '@core/services/auth.service';
 import { PublicacionService } from '@core/services/publicacion.service';
 import { SubscriberAccessDialogComponent } from '@shared/components/subscriber-access-dialog';
 import { TranslateModule } from '@ngx-translate/core';
+import { hasPublicPdf, toPublicLibraryItem } from '../components/public-library-publication';
+import type { PublicLibraryPublication } from '../components/public-library-publication';
+
+type BarometerPublicationType = 'ARTICULO' | 'REPORTE';
+
+interface PublicationPageState {
+  items: CatalogPublication[];
+  page: number;
+  lastPage: number;
+  total: number;
+  loading: boolean;
+  error: boolean;
+}
+
+interface PublicationGroup {
+  label: string;
+  color: string;
+  items: (PublicLibraryPublication & { subscriberOnly: boolean })[];
+}
+
+const INITIAL_PUBLICATION_PAGE: PublicationPageState = {
+  items: [], page: 0, lastPage: 1, total: 0, loading: false, error: false,
+};
 
 @Component({
   selector: 'app-barometer-view',
@@ -42,8 +65,7 @@ export class BarometerViewComponent implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly route = inject(ActivatedRoute);
   private readonly categoriaService = inject(CategoriaService);
-  private readonly articulosService = inject(ArticulosService);
-  private readonly reportesService = inject(ReportesService);
+  private readonly catalog = inject(PublicCatalogService);
   private readonly authService = inject(AuthService);
   private readonly publicacionService = inject(PublicacionService);
   private readonly dialog = inject(MatDialog);
@@ -52,8 +74,12 @@ export class BarometerViewComponent implements OnInit {
 
   categoria = signal<CategoriaDataset | null>(null);
   datasets = signal<CategoriaDatasetItem[]>([]);
-  articulos = signal<Articulo[]>([]);
-  reportes = signal<Reporte[]>([]);
+  private readonly publicationPages = {
+    ARTICULO: signal(INITIAL_PUBLICATION_PAGE),
+    REPORTE: signal(INITIAL_PUBLICATION_PAGE),
+  };
+  readonly articles = this.publicationPages.ARTICULO.asReadonly();
+  readonly reports = this.publicationPages.REPORTE.asReadonly();
   loading = signal(true);
   error = signal(false);
   codigo = '';
@@ -65,9 +91,9 @@ export class BarometerViewComponent implements OnInit {
 
   /** Maps category codes to i18n key segments */
   private readonly categoryI18nMap: Record<string, string> = {
-    investigacion: 'research',
-    vinculacion: 'linkage',
-    barometro: 'barometerUleam',
+    INVESTIGACION: 'research',
+    VINCULACION: 'linkage',
+    BAROMETRO: 'barometerUleam',
   };
 
   private readonly datasetColors = [
@@ -83,18 +109,12 @@ export class BarometerViewComponent implements OnInit {
     '#3B82F6',
   ];
 
-  /** Artículos agrupados por categoría */
-  articulosAgrupados = computed(() =>
-    this.articulosService.agruparPorCategoria(this.articulos())
-  );
-
-  /** Reportes agrupados por categoría */
-  reportesAgrupados = computed(() =>
-    this.reportesService.agruparPorCategoria(this.reportes())
-  );
+  readonly articulosAgrupados = computed(() => this.groupPublications(this.articles().items, 'ARTICULO'));
+  readonly reportesAgrupados = computed(() => this.groupPublications(this.reports().items, 'REPORTE'));
+  readonly hasPdf = hasPublicPdf;
 
   get i18nSection(): string {
-    return this.categoryI18nMap[this.codigo] || 'research';
+    return this.categoryI18nMap[this.codigo.toUpperCase()] || 'research';
   }
 
   get totalRegistros(): number {
@@ -119,6 +139,8 @@ export class BarometerViewComponent implements OnInit {
         this.codigo = params['codigo'] || 'investigacion';
         this.loadData();
       });
+      this.loadPublications('ARTICULO');
+      this.loadPublications('REPORTE');
     } else {
       this.loading.set(false);
     }
@@ -127,15 +149,17 @@ export class BarometerViewComponent implements OnInit {
   loadData(): void {
     this.loading.set(true);
     this.error.set(false);
+    const uppercaseCode = this.codigo.toUpperCase();
+    const categoryCode = Object.hasOwn(this.categoryI18nMap, uppercaseCode) ? uppercaseCode : this.codigo;
 
     // Load category info
-    this.categoriaService.getCategoriaByCodigo(this.codigo).subscribe({
+    this.categoriaService.getCategoriaByCodigo(categoryCode).subscribe({
       next: (cat) => this.categoria.set(cat),
       error: () => {},
     });
 
     // Load datasets for this category
-    this.categoriaService.getDatasetsByCategoria(this.codigo).subscribe({
+    this.categoriaService.getDatasetsByCategoria(categoryCode).subscribe({
       next: (datasets) => {
         this.datasets.set(datasets || []);
         this.loading.set(false);
@@ -146,18 +170,44 @@ export class BarometerViewComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
 
-    // Load articles (can be filtered if backend supports filtering by category code, but for now we load all or filter client side)
-    this.articulosService.getAll().subscribe({
-      next: (arts) => this.articulos.set(arts),
-      error: () => this.articulos.set([]),
-    });
+  loadPublications(type: BarometerPublicationType): void {
+    const state = this.publicationPages[type];
+    const current = state();
+    if (current.loading || current.page >= current.lastPage) return;
 
-    // Load reports
-    this.reportesService.getAll().subscribe({
-      next: (reps) => this.reportes.set(reps),
-      error: () => this.reportes.set([]),
+    state.set({ ...current, loading: true, error: false });
+    this.catalog.getPage(null, type, current.page + 1).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ data, meta }) => {
+        const items = new Map(current.items.map(item => [item.resource_key, item]));
+        for (const item of data) items.set(item.resource_key, item);
+        state.set({
+          items: [...items.values()], page: meta.current_page, lastPage: meta.last_page,
+          total: meta.total, loading: false, error: false,
+        });
+      },
+      error: () => state.set({ ...current, loading: false, error: true }),
     });
+  }
+
+  private groupPublications(items: CatalogPublication[], type: BarometerPublicationType): PublicationGroup[] {
+    const role = String(this.authService.user()?.rol ?? '').toUpperCase();
+    const subscriber = this.authService.isAuthenticated() &&
+      ['ADMIN', 'SUBSCRIBER', 'SUSCRIPTOR', 'SUBSCRIPTOR'].includes(role);
+    const fallback = type === 'ARTICULO' ? { label: 'Artículos ULEAM', color: '#C8102E' }
+      : { label: 'Reportes ULEAM', color: '#6366F1' };
+    const groups = new Map<string, PublicationGroup>();
+    for (const item of items) {
+      const label = item.categoria?.nombre ?? fallback.label;
+      let group = groups.get(label);
+      if (!group) {
+        group = { label, color: item.categoria?.color ?? fallback.color, items: [] };
+        groups.set(label, group);
+      }
+      group.items.push({ ...toPublicLibraryItem(item, type, subscriber), subscriberOnly: item.solo_suscriptores });
+    }
+    return [...groups.values()];
   }
 
   getDatasetColor(index: number): string {
@@ -186,19 +236,6 @@ export class BarometerViewComponent implements OnInit {
     this.deferredPrompt.set(null);
   }
 
-  isSubscriberContent(item: Articulo | Reporte): boolean {
-    return item.bloqueado === true || item.visibilidad === 'suscriptor';
-  }
-
-  canViewSubscriberContent(item: Articulo | Reporte): boolean {
-    if (!this.isSubscriberContent(item)) return true;
-    if (!this.authService.isAuthenticated()) return false;
-
-    const user = this.authService.user();
-    const role = String(user?.rol ?? '').toUpperCase();
-    return ['ADMIN', 'SUBSCRIBER', 'SUSCRIPTOR', 'SUBSCRIPTOR'].includes(role);
-  }
-
   showSubscriberMessage(): void {
     this.dialog.open(SubscriberAccessDialogComponent, {
       width: 'min(92vw, 460px)',
@@ -217,12 +254,10 @@ export class BarometerViewComponent implements OnInit {
     });
   }
 
-  openArticlePdf(articulo: Articulo): void {
+  openPdf(item: PublicLibraryPublication): void {
+    if (!this.hasPdf(item)) return;
     this.publicacionService
-      .openPdf({
-        download_url: articulo.download_url ?? null,
-        sharepoint_url: articulo.sharepoint_url ?? null,
-      })
+      .openPdf(item)
       .subscribe((opened) => {
         if (!opened) {
           this.snackBar.open('No hay PDF disponible para esta publicación.', 'Cerrar', {
@@ -230,29 +265,5 @@ export class BarometerViewComponent implements OnInit {
           });
         }
       });
-  }
-
-  openReportPdf(reporte: Reporte): void {
-    if (!this.hasReportPdf(reporte)) {
-      return;
-    }
-
-    this.publicacionService
-      .openPdf({
-        download_url: reporte.download_url ?? reporte.ficha_indicador ?? null,
-        sharepoint_url: reporte.sharepoint_url ?? null,
-      })
-      .subscribe((opened) => {
-        if (!opened) {
-          this.snackBar.open('No hay PDF disponible para este reporte.', 'Cerrar', {
-            duration: 3500,
-          });
-        }
-      });
-  }
-
-  hasReportPdf(reporte: Reporte): boolean {
-    return [reporte.download_url, reporte.ficha_indicador, reporte.sharepoint_url]
-      .some((url) => typeof url === 'string' && url.trim().length > 0);
   }
 }

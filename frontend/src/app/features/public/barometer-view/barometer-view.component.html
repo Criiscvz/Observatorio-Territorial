@@ -84,11 +84,31 @@
           </span>
           <span class="stat">
             <mat-icon>article</mat-icon>
-            {{ articulos().length }} Artículos
+            {{ articles().total }} Artículos
           </span>
         </div>
       </div>
     </div>
+
+    <ng-template #publicationPagination let-page let-kind="kind">
+      @if (page.loading) {
+        <div class="loading-container" role="status">
+          <mat-spinner diameter="26"></mat-spinner>
+          <p>Cargando publicaciones…</p>
+        </div>
+      } @else if (page.error) {
+        <div class="empty-state" role="alert">
+          <p>No se pudieron cargar las publicaciones.</p>
+          <button mat-stroked-button type="button" (click)="loadPublications(kind)">Reintentar</button>
+        </div>
+      } @else if (page.page < page.lastPage) {
+        <div class="articulo-actions">
+          <button mat-stroked-button type="button" (click)="loadPublications(kind)">
+            Cargar más {{ kind === 'ARTICULO' ? 'artículos' : 'reportes' }}
+          </button>
+        </div>
+      }
+    </ng-template>
 
     <!-- Tabs -->
     <mat-tab-group class="content-tabs" animationDuration="200ms" [disableRipple]="false">
@@ -172,16 +192,16 @@
 
         <section class="tab-section articulos-section">
           @if (articulosAgrupados().length > 0) {
-            @for (grupo of articulosAgrupados(); track grupo.categoria) {
+            @for (grupo of articulosAgrupados(); track grupo.label) {
               <div class="categoria-grupo">
                 <h2 class="categoria-titulo">
                   <span class="categoria-line"></span>
-                  {{ grupo.categoria }}
+                  {{ grupo.label }}
                   <span class="categoria-count">{{ grupo.items.length }}</span>
                 </h2>
                 <div class="articulos-grid">
                   @for (art of grupo.items; track art.id) {
-                    <div class="articulo-card" [class.locked]="!canViewSubscriberContent(art)">
+                    <div class="articulo-card" [class.locked]="art.locked">
                       <!-- Card Cover -->
                       <div class="articulo-cover" [style.background]="'linear-gradient(135deg, ' + grupo.color + ' 0%, #1e1b4b 100%)'">
                         <div class="cover-pattern"></div>
@@ -189,7 +209,7 @@
                           <mat-icon>label</mat-icon>
                           Artículos ULEAM
                         </span>
-                        @if (isSubscriberContent(art)) {
+                        @if (art.subscriberOnly || art.locked) {
                           <span class="subscription-badge">
                             <mat-icon>lock</mat-icon>
                             <span>Suscriptor</span>
@@ -198,7 +218,7 @@
                         <div class="cover-icon">
                           <mat-icon>article</mat-icon>
                         </div>
-                        @if (!canViewSubscriberContent(art)) {
+                        @if (art.locked) {
                           <div class="lock-overlay">
                             <mat-icon>lock</mat-icon>
                           </div>
@@ -206,34 +226,34 @@
                       </div>
                       <!-- Card Body -->
                       <div class="articulo-body">
-                        <h3 class="articulo-titulo" [title]="art.titulo">{{ art.titulo }}</h3>
-                        <p class="articulo-desc">{{ art.descripcion }}</p>
+                        <h3 class="articulo-titulo" [title]="art.title">{{ art.title }}</h3>
+                        <p class="articulo-desc">{{ art.description }}</p>
                         <div class="articulo-meta">
-                          @if (art.autor) {
+                          @if (art.authors) {
                             <div class="meta-row">
                               <mat-icon>person</mat-icon>
-                              <span>{{ art.autor }}</span>
+                              <span>{{ art.authors }}</span>
                             </div>
                           }
-                          @if (art.fecha_publicacion) {
+                          @if (art.date) {
                             <div class="meta-row">
                               <mat-icon>calendar_today</mat-icon>
-                              <span>{{ art.fecha_publicacion | date: 'dd/MM/yyyy' }}</span>
+                              <span>{{ art.date | date: 'dd/MM/yyyy' }}</span>
                             </div>
                           }
                         </div>
                       </div>
                       <!-- Card Actions -->
-                      @if (!canViewSubscriberContent(art)) {
+                      @if (art.locked) {
                         <div class="articulo-actions">
                           <button mat-stroked-button type="button" class="publication-action-button publication-action-button--subscriber" (click)="showSubscriberMessage()">
                             <mat-icon>lock</mat-icon>
                             <span>Suscribirse</span>
                           </button>
                         </div>
-                      } @else {
+                      } @else if (hasPdf(art)) {
                         <div class="articulo-actions">
-                          <button mat-stroked-button type="button" class="publication-action-button" (click)="openArticlePdf(art)">
+                          <button mat-stroked-button type="button" class="publication-action-button" (click)="openPdf(art)">
                             <mat-icon>picture_as_pdf</mat-icon>
                             Abrir PDF
                           </button>
@@ -244,13 +264,14 @@
                 </div>
               </div>
             }
-          } @else {
+          } @else if (!articles().loading && !articles().error) {
             <div class="empty-state">
               <mat-icon>article</mat-icon>
               <h3>No hay artículos disponibles</h3>
               <p>Aún no se han publicado artículos para este Barómetro.</p>
             </div>
           }
+          <ng-container *ngTemplateOutlet="publicationPagination; context: { $implicit: articles(), kind: 'ARTICULO' }" />
         </section>
       </mat-tab>
 
@@ -263,16 +284,16 @@
 
         <section class="tab-section reportes-section">
           @if (reportesAgrupados().length > 0) {
-            @for (grupo of reportesAgrupados(); track grupo.categoria) {
+            @for (grupo of reportesAgrupados(); track grupo.label) {
               <div class="categoria-grupo">
                 <h2 class="categoria-titulo">
                   <span class="categoria-line"></span>
-                  {{ grupo.categoria }}
+                  {{ grupo.label }}
                   <span class="categoria-count">{{ grupo.items.length }}</span>
                 </h2>
                 <div class="articulos-grid">
                   @for (rep of grupo.items; track rep.id) {
-                    <div class="articulo-card" [class.locked]="!canViewSubscriberContent(rep)">
+                    <div class="articulo-card" [class.locked]="rep.locked">
                       <!-- Cover -->
                       <div class="articulo-cover" [style.background]="'linear-gradient(135deg, ' + grupo.color + ' 0%, #1e1b4b 100%)'">
                         <div class="cover-pattern"></div>
@@ -280,7 +301,7 @@
                           <mat-icon>description</mat-icon>
                           Reportes ULEAM
                         </span>
-                        @if (isSubscriberContent(rep)) {
+                        @if (rep.subscriberOnly || rep.locked) {
                           <span class="subscription-badge">
                             <mat-icon>lock</mat-icon>
                             <span>Suscriptor</span>
@@ -289,7 +310,7 @@
                         <div class="cover-icon">
                           <mat-icon>description</mat-icon>
                         </div>
-                        @if (!canViewSubscriberContent(rep)) {
+                        @if (rep.locked) {
                           <div class="lock-overlay">
                             <mat-icon>lock</mat-icon>
                           </div>
@@ -297,39 +318,39 @@
                       </div>
                       <!-- Body -->
                       <div class="articulo-body">
-                        <h3 class="articulo-titulo" [title]="rep.nombre_indicador">{{ rep.nombre_indicador }}</h3>
-                        <p class="articulo-desc">{{ rep.descripcion_indicador }}</p>
+                        <h3 class="articulo-titulo" [title]="rep.title">{{ rep.title }}</h3>
+                        <p class="articulo-desc">{{ rep.description }}</p>
                         <div class="articulo-meta">
-                          @if (rep.fuente) {
+                          @if (rep.source) {
                             <div class="meta-row">
                               <mat-icon>source</mat-icon>
-                              <span>{{ rep.fuente }}</span>
+                              <span>{{ rep.source }}</span>
                             </div>
                           }
-                          @if (rep.fecha_publicacion) {
+                          @if (rep.date) {
                             <div class="meta-row">
                               <mat-icon>calendar_today</mat-icon>
-                              <span>{{ rep.fecha_publicacion | date: 'dd/MM/yyyy' }}</span>
+                              <span>{{ rep.date | date: 'dd/MM/yyyy' }}</span>
                             </div>
                           }
                         </div>
                       </div>
                       <!-- Actions -->
                       <div class="articulo-actions">
-                        @if (!canViewSubscriberContent(rep)) {
+                        @if (rep.locked) {
                           <button mat-stroked-button type="button" class="publication-action-button publication-action-button--subscriber" (click)="showSubscriberMessage()">
                             <mat-icon>lock</mat-icon>
                             <span>Suscribirse</span>
                           </button>
                         } @else {
-                          @if (rep.link_url) {
-                            <a mat-stroked-button [href]="rep.link_url" target="_blank" class="publication-action-button">
+                          @if (rep.reportUrl) {
+                            <a mat-stroked-button [href]="rep.reportUrl" target="_blank" rel="noopener noreferrer" class="publication-action-button">
                               <mat-icon>open_in_new</mat-icon>
                               Ver reporte
                             </a>
                           }
-                          @if (hasReportPdf(rep)) {
-                            <button mat-stroked-button type="button" class="publication-action-button" (click)="openReportPdf(rep)">
+                          @if (hasPdf(rep)) {
+                            <button mat-stroked-button type="button" class="publication-action-button" (click)="openPdf(rep)">
                               <mat-icon>picture_as_pdf</mat-icon>
                               Abrir PDF
                             </button>
@@ -341,13 +362,14 @@
                 </div>
               </div>
             }
-          } @else {
+          } @else if (!reports().loading && !reports().error) {
             <div class="empty-state">
               <mat-icon>analytics</mat-icon>
               <h3>No hay reportes disponibles</h3>
               <p>Aún no se han publicado reportes o dashboards para este Barómetro.</p>
             </div>
           }
+          <ng-container *ngTemplateOutlet="publicationPagination; context: { $implicit: reports(), kind: 'REPORTE' }" />
         </section>
       </mat-tab>
 
