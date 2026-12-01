@@ -43,7 +43,9 @@ final class ObserveRequest
             return;
         }
 
-        $route = $request->route()?->uri();
+        /** @var \Illuminate\Routing\Route|null $resolvedRoute */
+        $resolvedRoute = $request->route();
+        $route = $resolvedRoute?->uri();
         if (! in_array($route, ['api/articulos', 'api/articulos/{id}', 'api/reportes', 'api/reportes/{id}'], true)) {
             return;
         }
