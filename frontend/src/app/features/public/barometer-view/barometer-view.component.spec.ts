@@ -28,16 +28,18 @@ function catalogPage(data: CatalogPublication[], currentPage = 1, lastPage = 1, 
 
 describe('BarometerViewComponent', () => {
   const getPage = vi.fn<PublicCatalogService['getPage']>();
+  const getCategoriaByCodigo = vi.fn(() => of(null));
   const getDatasetsByCategoria = vi.fn(() => of([]));
   const openPdf = vi.fn(() => of(true));
 
   beforeEach(() => {
     getPage.mockReset();
+    getCategoriaByCodigo.mockClear();
     getDatasetsByCategoria.mockClear();
     openPdf.mockClear();
     TestBed.configureTestingModule({ providers: [
       { provide: PublicCatalogService, useValue: { getPage } },
-      { provide: CategoriaService, useValue: { getCategoriaByCodigo: () => of(null), getDatasetsByCategoria } },
+      { provide: CategoriaService, useValue: { getCategoriaByCodigo, getDatasetsByCategoria } },
       { provide: ActivatedRoute, useValue: { params: of({ codigo: 'vinculacion' }) } },
       { provide: AuthService, useValue: { user: () => ({ rol: 'ADMIN' }), isAuthenticated: () => true } },
       { provide: PublicacionService, useValue: { openPdf } },
@@ -62,7 +64,9 @@ describe('BarometerViewComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
-    expect(getDatasetsByCategoria).toHaveBeenCalledWith('vinculacion');
+    expect(component.i18nSection).toBe('linkage');
+    expect(getCategoriaByCodigo).toHaveBeenCalledExactlyOnceWith('VINCULACION');
+    expect(getDatasetsByCategoria).toHaveBeenCalledExactlyOnceWith('VINCULACION');
     expect(getPage.mock.calls).toEqual([[null, 'ARTICULO', 1], [null, 'REPORTE', 1]]);
     expect(component.articulosAgrupados()[0]).toMatchObject({
       label: 'Investigación', color: '#123456', items: [{ title: 'Artículo', authors: 'Ana, Luis' }],

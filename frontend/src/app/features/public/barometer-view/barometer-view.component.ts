@@ -91,9 +91,9 @@ export class BarometerViewComponent implements OnInit {
 
   /** Maps category codes to i18n key segments */
   private readonly categoryI18nMap: Record<string, string> = {
-    investigacion: 'research',
-    vinculacion: 'linkage',
-    barometro: 'barometerUleam',
+    INVESTIGACION: 'research',
+    VINCULACION: 'linkage',
+    BAROMETRO: 'barometerUleam',
   };
 
   private readonly datasetColors = [
@@ -114,7 +114,7 @@ export class BarometerViewComponent implements OnInit {
   readonly hasPdf = hasPublicPdf;
 
   get i18nSection(): string {
-    return this.categoryI18nMap[this.codigo] || 'research';
+    return this.categoryI18nMap[this.codigo.toUpperCase()] || 'research';
   }
 
   get totalRegistros(): number {
@@ -149,15 +149,17 @@ export class BarometerViewComponent implements OnInit {
   loadData(): void {
     this.loading.set(true);
     this.error.set(false);
+    const uppercaseCode = this.codigo.toUpperCase();
+    const categoryCode = Object.hasOwn(this.categoryI18nMap, uppercaseCode) ? uppercaseCode : this.codigo;
 
     // Load category info
-    this.categoriaService.getCategoriaByCodigo(this.codigo).subscribe({
+    this.categoriaService.getCategoriaByCodigo(categoryCode).subscribe({
       next: (cat) => this.categoria.set(cat),
       error: () => {},
     });
 
     // Load datasets for this category
-    this.categoriaService.getDatasetsByCategoria(this.codigo).subscribe({
+    this.categoriaService.getDatasetsByCategoria(categoryCode).subscribe({
       next: (datasets) => {
         this.datasets.set(datasets || []);
         this.loading.set(false);
