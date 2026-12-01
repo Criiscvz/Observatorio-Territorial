@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -87,6 +88,26 @@ final class LegacyPublicationUsageTest extends TestCase
             'method' => 'POST',
             'route' => 'api/articulos',
         ], $this->records()[0]['context']);
+    }
+
+    public function test_measurement_stops_at_the_configured_utc_deadline(): void
+    {
+        config([
+            'observability.legacy_publication_usage' => true,
+            'observability.legacy_publication_usage_until' => '2026-12-08T21:00:00Z',
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-12-08T15:59:59-05:00'));
+        $this->getJson('/api/articulos')->assertOk();
+        $this->assertCount(1, $this->records());
+
+        $this->travelTo(Carbon::parse('2026-12-08T16:00:00-05:00'));
+        $this->getJson('/api/reportes')->assertOk();
+        $this->assertCount(1, $this->records());
+
+        config(['observability.legacy_publication_usage_until' => '2027-02-30T21:00:00Z']);
+        $this->getJson('/api/reportes')->assertOk();
+        $this->assertCount(1, $this->records());
     }
 
     private function records(): array

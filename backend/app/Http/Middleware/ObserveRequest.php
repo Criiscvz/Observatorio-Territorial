@@ -6,6 +6,8 @@ namespace App\Http\Middleware;
 
 use App\Infrastructure\Observability\RequestTelemetry;
 use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -51,6 +53,17 @@ final class ObserveRequest
         }
 
         try {
+            $deadline = config('observability.legacy_publication_usage_until');
+            if ($deadline !== null && $deadline !== '') {
+                $format = 'Y-m-d\TH:i:s\Z';
+                $end = is_string($deadline)
+                    ? DateTimeImmutable::createFromFormat('!'.$format, $deadline, new DateTimeZone('UTC'))
+                    : false;
+                if (! $end || $end->format($format) !== $deadline || $end->getTimestamp() <= now()->getTimestamp()) {
+                    return;
+                }
+            }
+
             Log::channel('legacy_publication_usage')->info('LEGACY_PUBLICATION_REQUEST', [
                 'route' => $route,
                 'method' => $request->method(),
