@@ -34,10 +34,14 @@ Las rutas provienen del objeto Route resuelto, por ejemplo `api/departamentos/{d
 | `OBSERVABILITY_SAMPLE_RATE` | Fracción de trazas: `0.1`; limitada a 0–1. `0` conserva el resumen por petición sin spans. |
 | `OBSERVABILITY_SLOW_REQUEST_MS` | Umbral de lentitud: 1500 ms, mínimo efectivo 1 ms. |
 | `OBSERVABILITY_RELEASE` | Hash de commit de 7–40 caracteres hexadecimales; otro valor se omite. No introducir secretos o nombres personales. |
+| `OBSERVABILITY_LEGACY_PUBLICATION_USAGE` | `false` por defecto. Con `true`, registra `LEGACY_PUBLICATION_REQUEST` para el CRUD de artículos y reportes en `stderr` a nivel `info`, independientemente de `LOG_LEVEL` y del muestreo. |
+| `OBSERVABILITY_LEGACY_PUBLICATION_USAGE_UNTIL` | Fecha de vencimiento opcional en UTC con formato `AAAA-MM-DDTHH:mm:ssZ`. La medición se detiene al alcanzar esa fecha o si el valor configurado es inválido. |
 | `LOG_CHANNEL` | `stderr` para contenedores. |
 | `LOG_LEVEL` | `info` para resúmenes y spans; `warning`/`error` los filtran. El muestreo no controla los resúmenes. |
 | `LOG_STACK` | Si se utiliza `stack`, el valor inicial es `daily`. |
 | `LOG_DAILY_DAYS` | Canal `daily`: 14 días por defecto, restringido a 1–30. No aplica a stderr. |
+
+Para medir el uso de las API antiguas, activa la medición en el servicio que se va a verificar, configura su vencimiento y busca `LEGACY_PUBLICATION_REQUEST` en sus registros. Usa una consulta de control a cada lista y correlaciónala con el identificador de respuesta si `OBSERVABILITY_ENABLED` está activo. Revisa por ruta, método y estado durante la ventana de observación. Solo se cuentan solicitudes que Laravel pudo resolver al CRUD antiguo. Las fichas PDF y el catálogo público quedan fuera, y el evento no identifica al cliente.
 
 Hay un máximo de 32 spans de dependencias más el de servidor por petición. Se siguen contando operaciones aunque se descarte un span. Los fallos de conexión Microsoft se registran sin estado HTTP y con estado de span `Error`. SQL registra consultas finalizadas; una excepción anterior a `QueryExecuted` queda en el error/resumen de la petición, no necesariamente en un span SQL independiente.
 
