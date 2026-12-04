@@ -1,5 +1,5 @@
 import { DatePipe, formatDate } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -29,6 +29,7 @@ type WorkspaceResponse = {kind: 'library'; result: BarometroPage} |
   selector: 'app-barometro-publication-editor',
   imports: [MatDialogModule, MatIconModule, ReactiveFormsModule],
   templateUrl: './barometro-publication-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../../public/public-atlas/atlas-workspace.component.scss', './barometro-workspace.component.scss'],
 })
 export class BarometroPublicationEditorComponent {
@@ -100,6 +101,7 @@ export class BarometroPublicationEditorComponent {
   selector: 'app-barometro-workspace',
   imports: [DatePipe, MatIconModule, RouterLink],
   templateUrl: './barometro-workspace.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../../public/public-atlas/atlas-workspace.component.scss', './barometro-workspace.component.scss'],
 })
 export class BarometroWorkspaceComponent {

@@ -1,5 +1,5 @@
 import { PermissionsWorkspaceFacade } from './permissions-workspace.facade';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -45,6 +45,7 @@ import { EditorPickerDialogComponent } from './editor-picker-dialog.component';
     TranslateModule,
   ],
   templateUrl: './admin-permissions.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-permissions.component.scss',
 })
 export class AdminPermissionsComponent implements OnInit {

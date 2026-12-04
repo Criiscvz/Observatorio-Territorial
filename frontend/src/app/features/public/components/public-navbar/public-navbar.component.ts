@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -18,6 +18,7 @@ import { AccountControlsComponent } from '@shared/components/account-controls/ac
   standalone: true,
   imports: [RouterLink, RouterLinkActive, MatIconModule, MatMenuModule, MatTooltipModule, TranslateModule, AccountControlsComponent],
   templateUrl: './public-navbar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-navbar.component.scss',
 })
 export class PublicNavbarComponent {

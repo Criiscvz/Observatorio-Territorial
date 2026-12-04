@@ -85,7 +85,7 @@
           <div class="section-heading"><h2>{{ 'profile.workspace.communityTitle' | translate }}</h2><span class="mode-label">{{ (editing() ? 'profile.workspace.editing' : 'profile.workspace.readOnly') | translate }}</span></div>
           @if (editing()) { <fieldset class="community-fields" [disabled]="saving()"><p>{{ 'auth.register.profileIntro' | translate }}</p><app-community-profile-fields [form]="communityForm" /></fieldset> }
           @else {
-            <dl class="profile-read-grid"><div><dt>{{ 'auth.register.community.link' | translate }}</dt><dd>{{ communityLabel('links', account.perfil?.vinculo) | translate }}</dd></div><div><dt>{{ 'auth.register.community.institution' | translate }}</dt><dd>{{ communityLabel('institutions', account.perfil?.institucion_tipo) | translate }}</dd></div>
+            <dl class="profile-read-grid"><div><dt>{{ 'auth.register.community.link' | translate }}</dt><dd>{{ communityLabel('links', $safeNavigationMigration(account.perfil?.vinculo)) | translate }}</dd></div><div><dt>{{ 'auth.register.community.institution' | translate }}</dt><dd>{{ communityLabel('institutions', $safeNavigationMigration(account.perfil?.institucion_tipo)) | translate }}</dd></div>
               @if (account.perfil?.institucion_tipo === 'OTRA') { <div class="full-width"><dt>{{ 'auth.register.community.institutionName' | translate }}</dt><dd>{{ account.perfil?.institucion }}</dd></div> }
               <div class="full-width"><dt>{{ 'auth.register.community.interest' | translate }}</dt><dd>{{ account.intereses?.[0]?.nombre || ('profile.workspace.notSelected' | translate) }}</dd></div>
             </dl>

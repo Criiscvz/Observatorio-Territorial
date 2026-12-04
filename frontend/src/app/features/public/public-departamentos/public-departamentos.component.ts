@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, computed, inject, OnInit, PLATFORM_ID, signal, DestroyRef } from '@angular/core';
+import { Component, computed, inject, OnInit, PLATFORM_ID, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -20,6 +20,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
     MatProgressSpinnerModule,
   ],
   templateUrl: './public-departamentos.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-departamentos.component.scss',
 })
 export class PublicDepartamentosComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -19,7 +19,8 @@ function message(error: any, fallback: string): string {
 }
 
 @Component({selector:'app-user-role-dialog', standalone:true, imports:[ReactiveFormsModule,MatDialogModule,MatIconModule],
-  templateUrl:'./user-role-dialog.component.html', styleUrl:'./user-dialogs.component.scss'})
+  templateUrl:'./user-role-dialog.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl:'./user-dialogs.component.scss'})
 export class UserRoleDialogComponent {
   readonly user = inject<User>(MAT_DIALOG_DATA);
   readonly auth = inject(AuthService);
@@ -46,7 +47,8 @@ export class UserRoleDialogComponent {
 }
 
 @Component({selector:'app-user-password-dialog', standalone:true, imports:[ReactiveFormsModule,MatDialogModule,MatIconModule,TranslateModule],
-  templateUrl:'./user-password-dialog.component.html', styleUrl:'./user-dialogs.component.scss'})
+  templateUrl:'./user-password-dialog.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl:'./user-dialogs.component.scss'})
 export class UserPasswordDialogComponent implements OnDestroy {
   readonly user = inject<User>(MAT_DIALOG_DATA);
   readonly auth = inject(AuthService);
@@ -78,7 +80,8 @@ export class UserPasswordDialogComponent implements OnDestroy {
 }
 
 @Component({selector:'app-user-edit-dialog', standalone:true, imports:[ReactiveFormsModule,MatDialogModule,MatIconModule,TranslateModule],
-  templateUrl:'./user-edit-dialog.component.html', styleUrl:'./user-dialogs.component.scss'})
+  templateUrl:'./user-edit-dialog.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl:'./user-dialogs.component.scss'})
 export class UserEditDialogComponent implements OnDestroy {
   readonly user = inject<User | null>(MAT_DIALOG_DATA);
   readonly auth = inject(AuthService);

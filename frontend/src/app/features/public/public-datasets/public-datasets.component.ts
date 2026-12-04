@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, computed, inject, OnInit, PLATFORM_ID, signal, DestroyRef } from '@angular/core';
+import { Component, computed, inject, OnInit, PLATFORM_ID, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -34,6 +34,7 @@ interface DatasetConDepto extends Dataset {
     TranslateModule,
   ],
   templateUrl: './public-datasets.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-datasets.component.scss',
 })
 export class PublicDatasetsComponent implements OnInit {

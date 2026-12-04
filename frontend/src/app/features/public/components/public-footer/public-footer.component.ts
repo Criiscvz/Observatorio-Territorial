@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { APP_CONFIG } from '@core/config';
 import { TranslateModule } from '@ngx-translate/core';
@@ -8,6 +8,7 @@ import { TranslateModule } from '@ngx-translate/core';
   standalone: true,
   imports: [MatIconModule, TranslateModule],
   templateUrl: './public-footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-footer.component.scss',
 })
 export class PublicFooterComponent {

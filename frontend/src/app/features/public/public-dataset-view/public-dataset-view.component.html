@@ -26,7 +26,7 @@
         <div class="header-stats">
           <span class="stat">
             <mat-icon>grid_on</mat-icon>
-            {{ datasetInfo()?.total_registros | number }}
+            {{ $safeNavigationMigration(datasetInfo()?.total_registros) | number }}
             {{ 'public.datasetView.stats.records' | translate }}
           </span>
           <span class="stat">

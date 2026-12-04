@@ -1,5 +1,5 @@
 import { PublicationDestinationFacade } from './publication-destination.facade';
-import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,6 +16,7 @@ import { PublicationViewerService } from '@features/public/components/publicatio
   providers: [PublicationDestinationFacade],
   imports: [RouterLink, MatIconModule, ReactiveFormsModule],
   templateUrl: './publication-destination.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './publication-destination.component.scss',
 })
 export class PublicationDestinationComponent implements OnInit {

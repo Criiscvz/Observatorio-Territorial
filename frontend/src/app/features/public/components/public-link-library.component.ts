@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ObservatorioPublicacion } from '@core/models/publicacion/publicacion.interface';
 import { powerBiEmbedUrl } from './publication-viewer.component';
@@ -22,6 +22,7 @@ export function linkLibraryCanRead(item: LinkLibraryEntry): boolean {
   imports: [DatePipe, MatIconModule],
   templateUrl: './public-link-library.component.html',
   styleUrl: '../public-atlas/public-atlas.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: {style: 'display: block'},
 })
 export class PublicLinkLibraryComponent {

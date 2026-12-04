@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ObservatorioPublicacion, requiresReviewObservation } from '@core/models/publicacion/publicacion.interface';
@@ -12,6 +12,7 @@ export interface LibraryFilters {tipo: LibraryType; q: string; page: number;}
   standalone: true,
   imports: [DatePipe, MatIconModule, MatTooltipModule],
   templateUrl: './observatory-library.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './observatory-library.component.scss',
 })
 export class ObservatoryLibraryComponent {
