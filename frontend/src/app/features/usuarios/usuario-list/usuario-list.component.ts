@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -17,7 +17,8 @@ import { UserPermissionsDialogComponent } from '../../permisos/user-permissions-
 import { UserEditDialogComponent, UserPasswordDialogComponent, UserRoleDialogComponent } from '../user-dialogs.component';
 
 @Component({selector:'app-usuario-list',standalone:true,imports:[ReactiveFormsModule,MatDialogModule,MatIconModule,MatTooltipModule],
-  templateUrl:'./usuario-list.component.html',styleUrl:'./usuario-list.component.scss'})
+  templateUrl:'./usuario-list.component.html',changeDetection: ChangeDetectionStrategy.Eager,
+styleUrl:'./usuario-list.component.scss'})
 export class UsuarioListComponent implements OnInit {
   readonly auth=inject(AuthService);
   private readonly api=inject(UserService);

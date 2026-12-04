@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, PLATFORM_ID, signal } from '@angular/core';
+import { Component, DestroyRef, inject, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -7,6 +7,7 @@ import { AuthService } from '@core/services/auth.service';
 
 @Component({ selector: 'app-google-callback', standalone: true, imports: [MatProgressSpinnerModule],
   template: '<div class="callback"><mat-spinner diameter="42"></mat-spinner><p>{{ message() }}</p></div>',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`.callback { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem; background: var(--bg-primary); color: var(--text-primary); }`],
 })
 export class GoogleCallbackComponent {

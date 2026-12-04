@@ -14,7 +14,7 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateBrowserLoader } from './core/loaders/translate-browser.loader';
 
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { provideClientHydration, withEventReplay, withNoIncrementalHydration } from '@angular/platform-browser';
 import { routes } from './app.routes';
 import { repositoryProviders } from './core/di/providers';
 import { authInterceptor, retryInterceptor } from './core/interceptors';
@@ -30,7 +30,7 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(() => inject(AuthSessionService).initialize()),
     provideRouter(routes),
-    provideClientHydration(withEventReplay()),
+    provideClientHydration(withEventReplay(), withNoIncrementalHydration()),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor, retryInterceptor])),
     provideAnimationsAsync(),
     ...repositoryProviders,

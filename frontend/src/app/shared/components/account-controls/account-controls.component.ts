@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,7 +20,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
         <div class="account-identity">
           <span class="account-avatar" aria-hidden="true">
             @if (user.perfil?.avatar) {
-              <img [src]="user.perfil?.avatar" alt="" crossorigin="anonymous" />
+              <img [src]="$safeNavigationMigration(user.perfil?.avatar)" alt="" crossorigin="anonymous" />
             } @else { {{ user.name.charAt(0).toUpperCase() }} }
           </span>
           <span class="account-copy">
@@ -41,6 +41,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../confirm-dialog/con
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './account-controls.component.scss',
 })
 export class AccountControlsComponent {

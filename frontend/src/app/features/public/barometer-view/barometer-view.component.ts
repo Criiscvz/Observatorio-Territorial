@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,6 +14,7 @@ import { barometroPublicationCode, barometroViewerItem } from './barometro-viewe
   selector: 'app-barometer-view',
   imports: [MatIconModule, RouterLink, PublicLinkLibraryComponent],
   templateUrl: './barometer-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: '../public-atlas/public-atlas.component.scss',
 })
 export class BarometerViewComponent {

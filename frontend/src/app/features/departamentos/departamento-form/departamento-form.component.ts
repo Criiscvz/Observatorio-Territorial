@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal, DestroyRef } from '@angular/core';
+import { Component, inject, OnInit, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -32,6 +32,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
     TranslateModule,
   ],
   templateUrl: './departamento-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './departamento-form.component.scss',
 })
 export class DepartamentoFormComponent implements OnInit {
