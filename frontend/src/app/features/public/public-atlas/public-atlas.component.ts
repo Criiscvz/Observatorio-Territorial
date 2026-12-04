@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser, ViewportScroller } from '@angular/common';
-import { afterNextRender, Component, computed, DestroyRef, inject, Injector, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, OnInit, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
@@ -26,6 +26,7 @@ interface AtlasDirectoryEntry extends AtlasCategoria {
   standalone: true,
   imports: [CommonModule, MatIconModule, MatProgressSpinnerModule, PublicLinkLibraryComponent],
   templateUrl: './public-atlas.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-atlas.component.scss',
 })
 export class PublicAtlasComponent implements OnInit {

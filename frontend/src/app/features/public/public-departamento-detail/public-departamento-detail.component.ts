@@ -1,6 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { PublicationViewerService } from '../components/publication-viewer.service';
-import { Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -21,6 +21,7 @@ import { PublicPublicationDetailsComponent } from '../components/public-publicat
   standalone: true,
   imports: [CommonModule, RouterLink, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './public-departamento-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-departamento-detail.component.scss',
 })
 export class PublicDepartamentoDetailComponent implements OnInit {

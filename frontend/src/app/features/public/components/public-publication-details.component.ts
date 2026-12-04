@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { hasPublicPdf, PublicLibraryPublication } from './public-library-publication';
@@ -10,6 +10,7 @@ import { PublicationContext, PublicationViewerService, ReaderMode } from './publ
   standalone: true,
   imports: [DatePipe, MatDialogModule, MatIconModule],
   templateUrl: './public-publication-details.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-publication-details.component.scss',
 })
 export class PublicPublicationDetailsComponent {

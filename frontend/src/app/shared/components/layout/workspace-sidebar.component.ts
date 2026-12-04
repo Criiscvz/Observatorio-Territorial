@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -13,6 +13,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     }
     <div class="portal-section"><a class="portal-button" routerLink="/" target="_blank" rel="noopener noreferrer" aria-label="Ver portal público, se abre en otra pestaña" [matTooltip]="collapsed()?'Ver portal público · Nueva pestaña':''" matTooltipPosition="right"><span class="portal-symbol"><mat-icon>public</mat-icon></span><span class="portal-copy"><strong>Ver portal público</strong><small>Abrir en otra pestaña</small></span><mat-icon class="portal-arrow">north_east</mat-icon></a></div>
   </nav>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './workspace-sidebar.component.scss',
 })
 export class WorkspaceSidebarComponent {

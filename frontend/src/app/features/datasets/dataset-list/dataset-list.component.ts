@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal, DestroyRef } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
@@ -39,6 +39,7 @@ interface DatasetGroup {
     TranslateModule,
   ],
   templateUrl: './dataset-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dataset-list.component.scss',
 })
 export class DatasetListComponent implements OnInit {

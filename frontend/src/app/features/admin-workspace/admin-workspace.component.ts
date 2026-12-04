@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder, Validators, AbstractControl } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,7 +13,8 @@ import { DashboardComponent } from '../dashboard/dashboard.component';
 export const PUBLICATION_LABELS: Record<string, string> = { ARTICULO: 'Artículo', REPORTE: 'Reporte Power BI', LIBRO: 'Libro PDF' };
 export const PUBLICATION_ICONS: Record<string, string> = { ARTICULO: 'article', REPORTE: 'bar_chart', LIBRO: 'menu_book' };
 export const STATUS_LABELS: Record<string, string> = { EN_REVISION: 'En revisión', PUBLICACION: 'Publicado', SUSPENDIDO: 'Suspendido', ARCHIVADO: 'Archivado', RECHAZADO: 'Rechazado' };
-@Component({ selector: 'app-admin-home', standalone: true, imports: [RouterLink, MatIconModule], templateUrl: './admin-home.component.html', styleUrl: './workspace.scss' })
+@Component({ selector: 'app-admin-home', standalone: true, imports: [RouterLink, MatIconModule], templateUrl: './admin-home.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './workspace.scss' })
 export class AdminHomeComponent implements OnInit {
     readonly auth = inject(AuthService);
     readonly isEditor = this.auth.isEditor;
@@ -28,11 +29,13 @@ export class AdminHomeComponent implements OnInit {
     ngOnInit() { this.load(); }
     load() { this.loading.set(true); this.error.set(false); this.service.summary(this.isEditor()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: value => { this.summary.set(value); this.loading.set(false); }, error: () => { this.error.set(true); this.loading.set(false); } }); }
 }
-@Component({ selector: 'app-workspace-entry', standalone: true, imports: [AdminHomeComponent, DashboardComponent], template: `@if(auth.isAdmin() || auth.isEditor() || auth.isObservatoryAdmin()){<app-admin-home/>} @else {<app-dashboard/>}` })
+@Component({ selector: 'app-workspace-entry', standalone: true, imports: [AdminHomeComponent, DashboardComponent], changeDetection: ChangeDetectionStrategy.Eager,
+ template: `@if(auth.isAdmin() || auth.isEditor() || auth.isObservatoryAdmin()){<app-admin-home/>} @else {<app-dashboard/>}` })
 export class WorkspaceEntryComponent {
     readonly auth = inject(AuthService);
 }
-@Component({ selector: 'app-workspace-publications', standalone: true, imports: [RouterLink, MatIconModule, ReactiveFormsModule], templateUrl: './workspace-publications.component.html', styleUrl: './workspace.scss' })
+@Component({ selector: 'app-workspace-publications', standalone: true, imports: [RouterLink, MatIconModule, ReactiveFormsModule], templateUrl: './workspace-publications.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './workspace.scss' })
 export class WorkspacePublicationsComponent implements OnInit {
     readonly auth = inject(AuthService);
     readonly isEditor = this.auth.isEditor;
@@ -73,7 +76,8 @@ export function httpUrl(control: AbstractControl) { try {
 catch {
     return { httpUrl: true };
 } }
-@Component({ selector: 'app-site-settings', standalone: true, imports: [ReactiveFormsModule, MatIconModule], templateUrl: './site-settings.component.html', styleUrl: './workspace.scss' })
+@Component({ selector: 'app-site-settings', standalone: true, imports: [ReactiveFormsModule, MatIconModule], templateUrl: './site-settings.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './workspace.scss' })
 export class SiteSettingsComponent implements OnInit {
     readonly service = inject(SiteSettingsService);
     private readonly destroyRef = inject(DestroyRef);

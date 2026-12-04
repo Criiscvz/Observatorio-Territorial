@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,7 +16,8 @@ import { passwordValidator, passwordErrorKey } from '@shared/validators/password
 @Component({
   selector: 'app-register', standalone: true,
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslateModule, CommunityProfileFieldsComponent],
-  templateUrl: './register.component.html', styleUrl: './register.component.scss',
+  templateUrl: './register.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './register.component.scss',
 })
 export class RegisterComponent {
   @ViewChild('stepHeading') stepHeading?: ElementRef<HTMLElement>;

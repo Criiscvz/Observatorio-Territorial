@@ -1,7 +1,7 @@
 ﻿import { PublicationEditorFacade } from './publication-editor.facade';
 import { ObservatoryWorkspaceFacade } from './observatory-workspace.facade';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, TemplateRef, ViewChild, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, TemplateRef, ViewChild, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -48,6 +48,7 @@ import { hasPublicPdf, publicHttpUrl, PublicLibraryPublication, toPublicLibraryI
     ObservatoryLibraryComponent,
   ],
   templateUrl: './departamento-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./departamento-detail.component.scss', './publication-dialog.scss'],
 })
 export class DepartamentoDetailComponent implements OnInit {

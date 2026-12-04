@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, PLATFORM_ID, signal } from '@angular/core';
+import { Component, DestroyRef, inject, PLATFORM_ID, signal, ChangeDetectionStrategy } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +16,8 @@ import { AuthService } from '@core/services/auth.service';
 @Component({
   selector: 'app-verify-email', standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule],
-  templateUrl: './verify-email.component.html', styleUrl: './verify-email.component.scss',
+  templateUrl: './verify-email.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './verify-email.component.scss',
 })
 export class VerifyEmailComponent {
   private readonly fb = inject(FormBuilder);
