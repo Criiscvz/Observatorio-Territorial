@@ -16,7 +16,7 @@ Plataforma de la Universidad Laica Eloy Alfaro de Manabí para publicar y consul
 
 ```mermaid
 flowchart TD
-    U["Navegador"] --> WEB["Angular 21 · Portal y administración"]
+    U["Navegador"] --> WEB["Angular · Portal y administración"]
     WEB --> API["Laravel 12 · API, validación y permisos"]
     API --> PG[("PostgreSQL")]
     API --> MONGO[("MongoDB · módulos de datos históricos")]
