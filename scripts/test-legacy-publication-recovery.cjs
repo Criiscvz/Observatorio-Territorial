@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'storage/codex-local', 'phase2-recovery-' + crypto.randomBytes(6).toString('hex'));
-const phpImage = 'backend-backend-dev:latest';
+const phpImage = process.env.RECOVERY_PHP_IMAGE || 'backend-backend-dev:latest';
 const dbImage = 'postgres:16-alpine';
 const dbName = 'observatorio_phase2_recovery_test';
 const restoredDb = 'observatorio_phase2_restore_test';
@@ -95,10 +95,10 @@ try {
   assert.deepEqual(fileManifest(sourceFiles), filesBefore, 'Rollback changed the original files.');
   // Leave the first DB imported; recovery must use the pre-import backup into a NEW DB.
   assert.equal(php(dbName, storage, 'apply').applied, 4);
-  const adapters = php(dbName, storage, 'verify-adapters');
-  assert.equal(adapters.adapters_verified, true);
-  assert.equal(adapters.source_rows_unchanged, true);
-  assert.equal(adapters.edited_target_rollback_blocked, true);
+  const editorial = php(dbName, storage, 'verify-editorial-catalog');
+  assert.equal(editorial.editorial_catalog_verified, true);
+  assert.equal(editorial.source_rows_unchanged, true);
+  assert.equal(editorial.edited_target_rollback_blocked, true);
   docker(['exec', databaseId, 'createdb', '-U', 'recovery_test', restoredDb]);
   docker(['exec', databaseId, 'pg_restore', '-U', 'recovery_test', '-d', restoredDb, '--exit-on-error', '--no-owner', '--no-privileges', '/tmp/before.dump']);
   assert.deepEqual(manifest(restoredDb), before, 'Restored rows differ from pre-import backup.');
@@ -114,7 +114,7 @@ try {
   const result = {ok: true, syntheticLegacyRecords: 4, syntheticPdfs: 1, repeatWithoutDuplicates: true,
     rollbackRowsAndFilesMatch: true, restoredIntoEmptyDatabase: true, restoredRowsAndFilesMatch: true,
     reapplyAfterRestore: true, catalogHandoffAfterRestore: true, privateAndDeletedPreserved: true,
-    oldAndNewFormsSingleDestination: true, editedTargetRollbackBlocked: true, productionRequests: 0, externalNetworking: false,
+    editorialUpdateKeepsSingleCatalogRecord: true, editedTargetRollbackBlocked: true, productionRequests: 0, externalNetworking: false,
     checkedAt: new Date().toISOString(), before, filesBefore};
   fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify(result, null, 2));
   fs.writeFileSync(path.join(root, 'storage/codex-local/phase2-recovery-latest.json'), JSON.stringify({ok: true, output, checkedAt: result.checkedAt}, null, 2));

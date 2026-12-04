@@ -15,26 +15,28 @@ class PublicLibraryMetadataTest extends TestCase
     public function test_public_article_keeps_its_reference_link_separate_from_its_pdf_and_returns_its_code(): void
     {
         $publication = $this->publication('ARTICULO');
-        $this->getJson('/api/articulos?departamento_id='.$publication->departamento_id)
-            ->assertOk()->assertJsonPath('0.codigo', 'ART-PUBLIC')
-            ->assertJsonPath('0.link_url', 'https://example.test/fuente')
-            ->assertJsonPath('0.download_url', "/api/departamentos/publicaciones/{$publication->id}/download");
+        $url = '/api/publico/publicaciones?tipo=ARTICULO&departamento_id='.$publication->departamento_id;
+        $this->getJson($url)
+            ->assertOk()->assertJsonPath('data.0.codigo', 'ART-PUBLIC')
+            ->assertJsonPath('data.0.link_url', 'https://example.test/fuente')
+            ->assertJsonPath('data.0.download_url', "/api/departamentos/publicaciones/{$publication->id}/download");
         $publication->update(['solo_suscriptores' => true]);
-        $this->getJson('/api/articulos?departamento_id='.$publication->departamento_id)
-            ->assertOk()->assertJsonPath('0.bloqueado', true)
-            ->assertJsonPath('0.link_url', null)->assertJsonPath('0.download_url', null);
+        $this->getJson($url)
+            ->assertOk()->assertJsonPath('data.0.bloqueado', true)
+            ->assertJsonPath('data.0.link_url', null)->assertJsonPath('data.0.download_url', null);
     }
 
     public function test_public_reports_include_saved_code_and_authors_and_keep_restricted_links_hidden(): void
     {
         $publication = $this->publication('REPORTE');
-        $this->getJson('/api/reportes?departamento_id='.$publication->departamento_id)
-            ->assertOk()->assertJsonPath('0.codigo', 'REP-PUBLIC')
-            ->assertJsonPath('0.autores', ['Ana', 'Luis']);
+        $url = '/api/publico/publicaciones?tipo=REPORTE&departamento_id='.$publication->departamento_id;
+        $this->getJson($url)
+            ->assertOk()->assertJsonPath('data.0.codigo', 'REP-PUBLIC')
+            ->assertJsonPath('data.0.autores', ['Ana', 'Luis']);
         $publication->update(['solo_suscriptores' => true]);
-        $this->getJson('/api/reportes?departamento_id='.$publication->departamento_id)
-            ->assertOk()->assertJsonPath('0.bloqueado', true)
-            ->assertJsonPath('0.link_url', null)->assertJsonPath('0.download_url', null);
+        $this->getJson($url)
+            ->assertOk()->assertJsonPath('data.0.bloqueado', true)
+            ->assertJsonPath('data.0.link_url', null)->assertJsonPath('data.0.download_url', null);
     }
 
     public function test_sharepoint_powerbi_shortcut_is_not_advertised_as_a_pdf(): void
@@ -43,9 +45,9 @@ class PublicLibraryMetadataTest extends TestCase
         $publication->update(['archivo_pdf' => null, 'link_url' => 'https://app.powerbi.com/view?r=publico',
             'sharepoint_file_id' => 'shortcut', 'sharepoint_url' => 'https://tenant.sharepoint.com/reporte.url',
             'sharepoint_file_type' => 'application/octet-stream']);
-        $this->getJson('/api/reportes?departamento_id='.$publication->departamento_id)->assertOk()
-            ->assertJsonPath('0.link_url', 'https://app.powerbi.com/view?r=publico')
-            ->assertJsonPath('0.download_url', null)->assertJsonPath('0.ficha_indicador', null)->assertJsonPath('0.sharepoint_url', null);
+        $this->getJson('/api/publico/publicaciones?tipo=REPORTE&departamento_id='.$publication->departamento_id)->assertOk()
+            ->assertJsonPath('data.0.link_url', 'https://app.powerbi.com/view?r=publico')
+            ->assertJsonPath('data.0.download_url', null)->assertJsonPath('data.0.ficha_indicador', null)->assertJsonPath('data.0.sharepoint_url', null);
         \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(['rol' => 'ADMIN']));
         $this->getJson('/api/departamentos/'.$publication->departamento_id.'/publicaciones')->assertOk()
             ->assertJsonPath('data.0.download_url', null)->assertJsonPath('data.0.sharepoint_url', null);

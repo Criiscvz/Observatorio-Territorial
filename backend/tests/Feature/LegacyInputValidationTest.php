@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class LegacyInputValidationTest extends TestCase
@@ -262,6 +263,7 @@ class LegacyInputValidationTest extends TestCase
     }
 
     #[DataProvider('invalidPublicationFields')]
+    #[Group('legacy-publication-crud')]
     public function test_compatibility_creation_validates_before_rows_files_or_counters_change(string $field, mixed $value): void
     {
         $before = $this->snapshot();
@@ -272,6 +274,7 @@ class LegacyInputValidationTest extends TestCase
         }
     }
 
+    #[Group('legacy-publication-crud')]
     public function test_creation_cannot_choose_its_validation_source_or_submit_oversized_pdf_names(): void
     {
         $before = $this->snapshot();
@@ -282,6 +285,7 @@ class LegacyInputValidationTest extends TestCase
         $this->assertSame($before, $this->snapshot());
     }
 
+    #[Group('legacy-publication-crud')]
     public function test_converted_writes_keep_original_identity_and_reject_invalid_values_without_changing_origins(): void
     {
         foreach (['articulos', 'reportes'] as $source) {
@@ -298,6 +302,7 @@ class LegacyInputValidationTest extends TestCase
         $this->assertDatabaseCount('publication_origins', 2);
     }
 
+    #[Group('legacy-publication-crud')]
     public function test_original_article_and_report_updates_keep_error_contract_and_normalize_safe_report_urls(): void
     {
         $article = $this->originalArticle(); $report = $this->originalReport(); $before = $this->snapshot();
@@ -315,6 +320,7 @@ class LegacyInputValidationTest extends TestCase
         $this->assertDatabaseCount('observatorio_publicaciones', 0);
     }
 
+    #[Group('legacy-publication-crud')]
     public function test_original_report_destination_is_authorized_before_replacing_its_file(): void
     {
         $report = $this->originalReport(); $other = $this->department(false);
@@ -328,14 +334,15 @@ class LegacyInputValidationTest extends TestCase
         $this->putJson('/api/reportes/'.$report->id, ['link_url' => ['bad']])->assertForbidden();
     }
 
-    public function test_legacy_catalog_filters_keep_the_array_response_and_reject_invalid_uuids(): void
+    public function test_public_catalog_filters_reject_invalid_uuids_and_keep_empty_pagination(): void
     {
-        foreach (['articulos', 'reportes'] as $source) {
-            foreach (['departamento_id' => ['bad'], 'categoria_id' => "A\0B"] as $field => $value) {
-                $this->getJson('/api/'.$source.'?'.http_build_query([$field => $value]))->assertUnprocessable();
-            }
-            $this->getJson('/api/'.$source.'?departamento_id='.$this->department->id)->assertOk()->assertExactJson([]);
+        $url = '/api/publico/publicaciones?';
+        foreach (['departamento_id' => ['bad'], 'categoria_id' => "A\0B"] as $field => $value) {
+            $this->getJson($url.http_build_query([$field => $value]))
+                ->assertUnprocessable()->assertJsonValidationErrors($field);
         }
+        $this->getJson($url.'departamento_id='.$this->department->id)->assertOk()
+            ->assertJsonPath('data', [])->assertJsonPath('meta.total', 0);
     }
 
     public function test_route_uuids_fail_before_queries_and_anonymous_management_stays_denied(): void

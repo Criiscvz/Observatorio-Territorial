@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class ResourceAuthorizationTest extends TestCase
@@ -211,6 +212,7 @@ class ResourceAuthorizationTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('variable_x_id');
     }
 
+    #[Group('legacy-publication-crud')]
     public function test_editor_with_module_permission_cannot_change_legacy_content_from_another_observatory(): void
     {
         $this->signInEditorForDepartamentoA();
@@ -240,14 +242,9 @@ class ResourceAuthorizationTest extends TestCase
         $this->deleteJson('/api/reportes/'.$report->id)->assertForbidden();
     }
 
-    public function test_private_legacy_content_and_its_file_are_not_publicly_available(): void
+    public function test_private_legacy_report_file_is_not_publicly_available(): void
     {
-        $article = ArticuloModel::create([
-            'titulo' => 'Artículo privado',
-            'visibilidad' => 'privado',
-            'estado' => 'PUBLICADO',
-        ]);
-        $report = ReporteModel::create([
+        ReporteModel::create([
             'nombre_indicador' => 'Reporte privado',
             'visibilidad' => 'privado',
             'ficha_indicador' => 'https://example.test/api/reportes/fichas/secret.pdf',
@@ -256,8 +253,6 @@ class ResourceAuthorizationTest extends TestCase
         Storage::fake('local');
         Storage::put('public/fichas/secret.pdf', 'contenido privado');
 
-        $this->getJson('/api/articulos/'.$article->id)->assertNotFound();
-        $this->getJson('/api/reportes/'.$report->id)->assertNotFound();
         $this->getJson('/api/reportes/fichas/secret.pdf')->assertNotFound();
     }
 
