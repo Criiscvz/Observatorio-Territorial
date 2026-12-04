@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,6 +12,7 @@ import { DepartamentoService } from '@core/services/departamento.service';
   standalone: true,
   imports: [ReactiveFormsModule, MatIconModule, TranslateModule],
   templateUrl: './community-profile-fields.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './community-profile-fields.component.scss',
 })
 export class CommunityProfileFieldsComponent implements OnInit {

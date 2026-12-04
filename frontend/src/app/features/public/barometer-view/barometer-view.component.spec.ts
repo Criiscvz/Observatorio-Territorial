@@ -1,105 +1,131 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { ActivatedRoute } from '@angular/router';
-import type { CatalogPage, CatalogPublication, CatalogPublicationType } from '@core/models/publicacion/public-catalog.interface';
-import { AuthService } from '@core/services/auth.service';
-import { CategoriaService } from '@core/services/categoria.service';
-import { PublicCatalogService } from '@core/services/public-catalog.service';
-import { PublicacionService } from '@core/services/publicacion.service';
-import { of, Subject, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BarometroPage, BarometroService } from '@core/services/barometro.service';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+import { barometroPage, barometroPublication } from '../../../testing/barometro.fixture';
+import { PublicPublicationDetailsComponent } from '../components/public-publication-details.component';
+import { PublicationViewerService } from '../components/publication-viewer.service';
 import { BarometerViewComponent } from './barometer-view.component';
 
-function publication(id: string, tipo: CatalogPublicationType, fields: Partial<CatalogPublication> = {}): CatalogPublication {
-  return {
-    id, tipo, resource_key: `publicaciones:${id}`, origen: 'publicaciones', codigo: null, titulo: id,
-    descripcion: null, autores: [], fuente: null, fecha_publicacion: null, fecha_recepcion: null,
-    departamento_id: null, solo_suscriptores: false, bloqueado: false, link_url: null,
-    download_url: null, ficha_indicador: null, sharepoint_url: null, ...fields,
-  };
-}
-
-function catalogPage(data: CatalogPublication[], currentPage = 1, lastPage = 1, total = data.length): CatalogPage {
-  return {
-    data, counts: { ARTICULO: 0, REPORTE: 0, LIBRO: 0 },
-    meta: { current_page: currentPage, last_page: lastPage, total, per_page: 20, from: null, to: null },
-  };
-}
-
 describe('BarometerViewComponent', () => {
-  const getPage = vi.fn<PublicCatalogService['getPage']>();
-  const getCategoriaByCodigo = vi.fn(() => of(null));
-  const getDatasetsByCategoria = vi.fn(() => of([]));
-  const openPdf = vi.fn(() => of(true));
-
-  beforeEach(() => {
-    getPage.mockReset();
-    getCategoriaByCodigo.mockClear();
-    getDatasetsByCategoria.mockClear();
-    openPdf.mockClear();
-    TestBed.configureTestingModule({ providers: [
-      { provide: PublicCatalogService, useValue: { getPage } },
-      { provide: CategoriaService, useValue: { getCategoriaByCodigo, getDatasetsByCategoria } },
-      { provide: ActivatedRoute, useValue: { params: of({ codigo: 'vinculacion' }) } },
-      { provide: AuthService, useValue: { user: () => ({ rol: 'ADMIN' }), isAuthenticated: () => true } },
-      { provide: PublicacionService, useValue: { openPdf } },
-      { provide: MatDialog, useValue: {} },
-      { provide: MatSnackBar, useValue: {} },
-    ] }).overrideTemplate(BarometerViewComponent, '');
-  });
-
-  it('consulta artículos y reportes en el catálogo y conserva los datasets y las fichas', () => {
-    const article = publication('Artículo', 'ARTICULO', {
-      autores: ['Ana', 'Luis'], categoria: { id: 'cat', nombre: 'Investigación', color: '#123456' },
+  function setup(code = 'investigacion', initialPage = barometroPage()) {
+    const params = new BehaviorSubject(convertToParamMap({ codigo: code }));
+    const published = vi.fn<BarometroService['published']>(() => of(initialPage));
+    const dialog = { open: vi.fn() };
+    const viewer = { open: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: params } },
+        { provide: BarometroService, useValue: { published } },
+        { provide: MatDialog, useValue: dialog },
+        { provide: PublicationViewerService, useValue: viewer },
+      ],
     });
-    const report = publication('Reporte', 'REPORTE', {
-      ficha_indicador: '/api/reportes/fichas/reporte.pdf', link_url: 'https://app.powerbi.com/view?r=sample',
-    });
-    const locked = publication('Restringido', 'REPORTE', {
-      bloqueado: true, solo_suscriptores: true, download_url: '/api/locked.pdf',
-      link_url: 'https://app.powerbi.com/view?r=sample',
-    });
-    getPage.mockReturnValueOnce(of(catalogPage([article]))).mockReturnValueOnce(of(catalogPage([report, locked])));
     const fixture = TestBed.createComponent(BarometerViewComponent);
     fixture.detectChanges();
-    const component = fixture.componentInstance;
+    return { fixture, component: fixture.componentInstance, published, params, dialog, viewer };
+  }
 
-    expect(component.i18nSection).toBe('linkage');
-    expect(getCategoriaByCodigo).toHaveBeenCalledExactlyOnceWith('VINCULACION');
-    expect(getDatasetsByCategoria).toHaveBeenCalledExactlyOnceWith('VINCULACION');
-    expect(getPage.mock.calls).toEqual([[null, 'ARTICULO', 1], [null, 'REPORTE', 1]]);
-    expect(component.articulosAgrupados()[0]).toMatchObject({
-      label: 'Investigación', color: '#123456', items: [{ title: 'Artículo', authors: 'Ana, Luis' }],
-    });
-    const [publicItem, lockedItem] = component.reportesAgrupados()[0].items;
-    expect(publicItem).toMatchObject({ title: 'Reporte', reportUrl: report.link_url, download_url: report.ficha_indicador });
-    expect(lockedItem).toMatchObject({ locked: true, reportUrl: null, download_url: null });
-    component.openPdf(lockedItem);
-    component.openPdf(publicItem);
-    expect(openPdf).toHaveBeenCalledExactlyOnceWith(publicItem);
+  it('shows an unavailable section without requesting a public library', () => {
+    const { fixture, published } = setup('sin-seccion');
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('h1')?.textContent).toBe('Sección del Barómetro no disponible');
+    expect(root.querySelector('a')?.getAttribute('href')).toBe('/publico/barometro/barometro');
+    expect(published).not.toHaveBeenCalled();
   });
 
-  it('reintenta la página fallida, evita solicitudes simultáneas y conserva las filas ya cargadas', () => {
-    const first = publication('Primero', 'ARTICULO');
-    const second = publication('Segundo', 'ARTICULO');
-    const pageTwo = new Subject<CatalogPage>();
-    getPage.mockReturnValueOnce(of(catalogPage([first], 1, 2, 2)))
-      .mockReturnValueOnce(of(catalogPage([])))
-      .mockReturnValueOnce(throwError(() => new Error('Error temporal')))
-      .mockReturnValueOnce(pageTwo);
-    const fixture = TestBed.createComponent(BarometerViewComponent);
-    fixture.detectChanges();
-    const component = fixture.componentInstance;
+  it('opens the correct section from a legacy uppercase link', () => {
+    const { component, published } = setup('VINCULACION');
 
-    component.loadPublications('ARTICULO');
-    expect(component.articles()).toMatchObject({ items: [first], page: 1, error: true });
-    component.loadPublications('ARTICULO');
-    component.loadPublications('ARTICULO');
-    expect(getPage.mock.calls.slice(2)).toEqual([[null, 'ARTICULO', 2], [null, 'ARTICULO', 2]]);
-    pageTwo.next(catalogPage([first, second], 2, 2, 2));
-    pageTwo.complete();
-    expect(component.articles()).toMatchObject({ items: [first, second], page: 2, total: 2, error: false });
-    component.loadPublications('ARTICULO');
-    expect(getPage).toHaveBeenCalledTimes(4);
+    expect(component.section()?.code).toBe('vinculacion');
+    expect(published).toHaveBeenCalledExactlyOnceWith('vinculacion', 1, '');
+  });
+
+  it('cancels a pending search on navigation and resets the filters for the new section', () => {
+    const { fixture, component, published, params } = setup();
+    const previous = new Subject<BarometroPage>();
+    const current = barometroPublication({ seccion: 'vinculacion', titulo: 'Indicadores de vinculación' });
+    published.mockReturnValueOnce(previous).mockReturnValueOnce(of(barometroPage([current])));
+    const search = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="search"]')!;
+
+    search.value = '  resultados  ';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(published).toHaveBeenLastCalledWith('investigacion', 1, 'resultados');
+    expect(component.loading()).toBe(true);
+
+    params.next(convertToParamMap({ codigo: 'vinculacion' }));
+    previous.next(barometroPage([barometroPublication()]));
+    expect(previous.observed).toBe(false);
+    expect(published).toHaveBeenLastCalledWith('vinculacion', 1, '');
+    expect(component.query()).toBe('');
+    expect(component.items().map(item => item.titulo)).toEqual([current.titulo]);
+  });
+
+  it('recovers when the selected page no longer exists on the server', () => {
+    const publication = barometroPublication();
+    const { component, published } = setup('investigacion', barometroPage([publication], 1, 21));
+    published.mockReturnValueOnce(of(barometroPage([], 2, 1)))
+      .mockReturnValueOnce(of(barometroPage([publication])));
+
+    component.changePage(1);
+
+    expect(published.mock.calls).toEqual([
+      ['investigacion', 1, ''], ['investigacion', 2, ''], ['investigacion', 1, ''],
+    ]);
+    expect(component.page()).toBe(0);
+    expect(component.total()).toBe(1);
+  });
+
+  it('shows a load error and lets visitors retry from the library', () => {
+    const { fixture, published } = setup();
+    const root = fixture.nativeElement as HTMLElement;
+    const publication = barometroPublication();
+    published.mockReturnValueOnce(throwError(() => new Error('Servicio no disponible')))
+      .mockReturnValueOnce(of(barometroPage([publication])));
+    const search = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+    search.value = 'indicadores';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('No se pudo cargar la biblioteca');
+    expect(root.textContent).not.toContain('No encontramos publicaciones');
+
+    root.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    fixture.detectChanges();
+
+    expect(published).toHaveBeenLastCalledWith('investigacion', 1, 'indicadores');
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.querySelector('h3')?.textContent).toBe(publication.titulo);
+  });
+
+  it('opens the current published report and ignores entries from another section or state', () => {
+    const publication = barometroPublication();
+    const archived = barometroPublication({ id: 8, estado: 'ARCHIVADO' });
+    const otherSection = barometroPublication({ id: 9, seccion: 'barometro' });
+    const incompatible = barometroPublication({ id: 10, link_url: 'https://example.test/report' });
+    const page = barometroPage([publication, archived, otherSection, incompatible]);
+    const { fixture, component, dialog, viewer } = setup('investigacion', page);
+    const root = fixture.nativeElement as HTMLElement;
+    const [current, archivedItem, foreignItem, incompatibleItem] = component.items();
+
+    component.open(archivedItem);
+    component.open(foreignItem, true);
+    component.open(incompatibleItem);
+    expect(viewer.open).not.toHaveBeenCalled();
+    expect(dialog.open).not.toHaveBeenCalled();
+    expect(root.querySelectorAll<HTMLButtonElement>('.view-atlas')[3].disabled).toBe(true);
+
+    root.querySelector<HTMLButtonElement>('.details-button')!.click();
+    expect(dialog.open).toHaveBeenCalledExactlyOnceWith(PublicPublicationDetailsComponent, expect.objectContaining({
+      data: expect.objectContaining({ context: 'barometro', item: expect.objectContaining({ code: current.codigo }) }),
+    }));
+    root.querySelector<HTMLButtonElement>('.view-atlas')!.click();
+    expect(viewer.open).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ code: 'BAR-0007', reportUrl: publication.link_url }),
+      'Resultados Investigación ULEAM', 'report', 'barometro',
+    );
   });
 });

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal, DestroyRef } from '@angular/core';
+import { Component, inject, OnInit, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -39,6 +39,7 @@ import { passwordValidator, passwordErrorKey } from '@shared/validators/password
     TranslateModule,
   ],
   templateUrl: './usuario-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './usuario-form.component.scss',
 })
 export class UsuarioFormComponent implements OnInit {

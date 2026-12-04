@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +10,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatIconModule, RouterLink],
   templateUrl: './public-pdf-viewer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-pdf-viewer.component.scss',
 })
 export class PublicPdfViewerComponent implements OnInit {

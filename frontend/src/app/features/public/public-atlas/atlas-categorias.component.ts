@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -47,6 +48,7 @@ import {
     MatProgressSpinnerModule,
   ],
   templateUrl: './atlas-categorias.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './atlas-categorias.component.scss',
 })
 export class AtlasCategoriasComponent implements OnInit {

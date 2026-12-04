@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, inject, signal, DestroyRef } from '@angular/core';
+import { Component, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -23,6 +23,7 @@ import { loginPasswordValidator, passwordErrorKey } from '@shared/validators/pas
     TranslateModule,
   ],
   templateUrl: './login.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './login.component.scss',
 })
 export class LoginComponent {
@@ -83,19 +84,6 @@ export class LoginComponent {
           return;
         }
         this.error.set(err.error?.message || this.translate.instant('auth.login.errors.loginFailed'));
-      },
-    });
-  }
-
-  continueWithGoogle(): void {
-    if (this.loading()) return;
-    this.loading.set(true);
-    this.error.set(null);
-    this.authService.getGoogleAuthorizationUrl().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ url }) => window.location.assign(url),
-      error: (err) => {
-        this.loading.set(false);
-        this.error.set(err.error?.message || this.translate.instant('auth.login.design.googleUnavailable'));
       },
     });
   }

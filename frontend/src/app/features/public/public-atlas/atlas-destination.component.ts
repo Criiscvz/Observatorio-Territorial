@@ -1,5 +1,5 @@
 import { AtlasDestinationFacade } from './atlas-destination.facade';
-import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -17,6 +17,7 @@ import { PublicationViewerService } from '../components/publication-viewer.servi
   providers:[AtlasDestinationFacade],
   imports:[RouterLink,ReactiveFormsModule,MatIconModule],
   templateUrl:'./atlas-destination.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls:['../../admin-workspace/publication-destination.component.scss','./atlas-destination.component.scss'],
 })
 export class AtlasDestinationComponent implements OnInit {

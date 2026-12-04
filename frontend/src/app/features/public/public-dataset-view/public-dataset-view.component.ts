@@ -7,6 +7,7 @@ import {
   OnInit,
   PLATFORM_ID,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -43,6 +44,7 @@ import { ColumnWithUniqueId } from '@shared/models';
     DataTableComponent,
   ],
   templateUrl: './public-dataset-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-dataset-view.component.scss',
 })
 export class PublicDatasetViewComponent implements OnInit {

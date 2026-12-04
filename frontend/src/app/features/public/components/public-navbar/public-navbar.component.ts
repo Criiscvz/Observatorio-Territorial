@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -18,6 +18,7 @@ import { AccountControlsComponent } from '@shared/components/account-controls/ac
   standalone: true,
   imports: [RouterLink, RouterLinkActive, MatIconModule, MatMenuModule, MatTooltipModule, TranslateModule, AccountControlsComponent],
   templateUrl: './public-navbar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-navbar.component.scss',
 })
 export class PublicNavbarComponent {
@@ -32,7 +33,7 @@ export class PublicNavbarComponent {
   constructor() {
     this.siteSettings.refreshPublic();
     const router = inject(Router);
-    const updateBarometer = (url:string) => this.barometerActive.set(/^\/publico\/(?:barometro|datasets)(?:[/?#]|$)/.test(url));
+    const updateBarometer = (url:string) => this.barometerActive.set(/^\/publico\/barometro(?:[/?#]|$)/.test(url));
     updateBarometer(router.url);
     router.events.pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(event => { this.menuOpen.set(false); updateBarometer(event.urlAfterRedirects); });

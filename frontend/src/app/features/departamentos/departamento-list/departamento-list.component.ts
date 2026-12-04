@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -33,6 +33,7 @@ import { tap } from 'rxjs';
     MatTooltipModule,
   ],
   templateUrl: './departamento-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './departamento-list.component.scss',
 })
 export class DepartamentoListComponent implements OnInit {

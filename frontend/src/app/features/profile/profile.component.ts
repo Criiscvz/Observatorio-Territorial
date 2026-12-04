@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, computed, ElementRef, inject, OnInit, PLATFORM_ID, signal, ViewChild, DestroyRef } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnInit, PLATFORM_ID, signal, ViewChild, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -38,6 +38,7 @@ import { CommunityProfileFieldsComponent } from '../../shared/components/communi
     AccountControlsComponent,
   ],
   templateUrl: './profile.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {

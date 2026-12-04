@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -44,6 +44,7 @@ interface DialogData {
     MatSelectModule,
   ],
   templateUrl: './sharepoint-atlas-import-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './sharepoint-atlas-import-dialog.component.scss',
 })
 export class SharePointAtlasImportDialogComponent {

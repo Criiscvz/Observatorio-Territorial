@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,7 +16,8 @@ import { passwordValidator, passwordErrorKey } from '@shared/validators/password
 @Component({
   selector: 'app-register', standalone: true,
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslateModule, CommunityProfileFieldsComponent],
-  templateUrl: './register.component.html', styleUrl: './register.component.scss',
+  templateUrl: './register.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './register.component.scss',
 })
 export class RegisterComponent {
   @ViewChild('stepHeading') stepHeading?: ElementRef<HTMLElement>;
@@ -88,14 +89,6 @@ export class RegisterComponent {
         if (errors?.name || errors?.email || errors?.password) { this.step.set(1); this.focusHeading(); }
         this.error.set(errors ? Object.values(errors).flat().join(' ') : err.error?.message || this.translate.instant('auth.register.errors.registrationFailed'));
       },
-    });
-  }
-  continueWithGoogle(): void {
-    if (this.loading()) return;
-    this.loading.set(true); this.error.set(null);
-    this.authService.getGoogleAuthorizationUrl().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ url }) => window.location.assign(url),
-      error: err => { this.loading.set(false); this.error.set(err.error?.message || this.translate.instant('auth.register.googleUnavailable')); },
     });
   }
 }
