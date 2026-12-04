@@ -12,7 +12,7 @@
     @else{
       <table class="users-table"><thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
         @for(user of users();track user.id){<tr>
-          <td class="user-cell"><div class="user-identity"><span class="avatar" aria-hidden="true">@if(user.perfil?.avatar){<img [src]="user.perfil?.avatar" alt="" crossorigin="anonymous">}@else{ {{initials(user)}} }</span><span><strong>{{user.name}}</strong><small>{{user.email}}</small></span></div></td>
+          <td class="user-cell"><div class="user-identity"><span class="avatar" aria-hidden="true">@if(user.perfil?.avatar){<img [src]="$safeNavigationMigration(user.perfil?.avatar)" alt="" crossorigin="anonymous">}@else{ {{initials(user)}} }</span><span><strong>{{user.name}}</strong><small>{{user.email}}</small></span></div></td>
           <td data-label="Rol"><span class="role-badge" [attr.data-role]="user.rol"><mat-icon aria-hidden="true">{{roleIcon(user.rol)}}</mat-icon>{{roleLabel(user.rol)}}</span></td>
           <td data-label="Estado">
             @if(auth.isAdmin()){<button class="state-badge" [class.inactive]="!user.is_active" type="button" [disabled]="user.id === auth.user()?.id || busyUserId() !== null" [attr.aria-label]="(user.is_active ? 'Desactivar cuenta de ' : 'Activar cuenta de ') + user.name" [matTooltip]="user.id === auth.user()?.id ? 'Tu cuenta' : user.is_active ? 'Desactivar cuenta' : 'Activar cuenta'" (click)="toggleStatus(user)"><mat-icon>{{user.is_active ? 'check_circle_outline' : 'remove_circle_outline'}}</mat-icon>{{user.is_active ? 'Activo' : 'Inactivo'}}</button>}

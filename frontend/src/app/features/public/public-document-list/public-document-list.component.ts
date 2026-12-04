@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -17,6 +17,7 @@ interface DocumentoPdf {
   standalone: true,
   imports: [CommonModule, MatCardModule, MatIconModule, RouterLink],
   templateUrl: './public-document-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-document-list.component.scss',
 })
 export class PublicDocumentListComponent {

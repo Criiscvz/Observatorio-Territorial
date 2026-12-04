@@ -8,6 +8,7 @@ import {
   OnInit,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -67,6 +68,7 @@ import { ColumnWithUniqueId } from '@shared/models';
     StopwordsManagerComponent,
   ],
   templateUrl: './dataset-view.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dataset-view.component.scss',
 })
 export class DatasetViewComponent implements OnInit {

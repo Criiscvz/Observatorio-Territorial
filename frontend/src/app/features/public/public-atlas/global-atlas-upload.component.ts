@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -39,6 +39,7 @@ import { SharePointAtlasImportDialogComponent } from './sharepoint-atlas-import-
     MatSnackBarModule,
   ],
   templateUrl: './global-atlas-upload.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './global-atlas-upload.component.scss',
 })
 export class GlobalAtlasUploadComponent implements OnInit {

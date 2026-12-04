@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -10,7 +10,8 @@ import { UserService } from '@core/services/user.service';
 
 @Component({selector: 'app-editor-picker-dialog', standalone: true,
   imports: [ReactiveFormsModule, MatDialogModule, MatIconModule],
-  templateUrl: './editor-picker-dialog.component.html', styleUrl: './user-permissions-dialog.component.scss'})
+  templateUrl: './editor-picker-dialog.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './user-permissions-dialog.component.scss'})
 export class EditorPickerDialogComponent implements OnInit {
   private readonly api = inject(UserService);
 

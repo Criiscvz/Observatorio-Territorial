@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -13,6 +13,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     }
     <div class="portal-section"><a class="portal-button" routerLink="/" target="_blank" rel="noopener noreferrer" aria-label="Ver portal público, se abre en otra pestaña" [matTooltip]="collapsed()?'Ver portal público · Nueva pestaña':''" matTooltipPosition="right"><span class="portal-symbol"><mat-icon>public</mat-icon></span><span class="portal-copy"><strong>Ver portal público</strong><small>Abrir en otra pestaña</small></span><mat-icon class="portal-arrow">north_east</mat-icon></a></div>
   </nav>`,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './workspace-sidebar.component.scss',
 })
 export class WorkspaceSidebarComponent {
@@ -20,7 +21,7 @@ export class WorkspaceSidebarComponent {
     readonly observatoryAdmin = input(false);
     readonly collapsed = input(false);
     readonly navigate = output<string>();
-    readonly mainLinks = [{ label: 'Inicio', icon: 'dashboard', route: '/admin/dashboard', exact: true }, { label: 'Observatorios', icon: 'account_balance', route: '/admin/departamentos', exact: false }, { label: 'Publicaciones', icon: 'description', route: '/admin/publicaciones', exact: false }, { label: 'Atlas', icon: 'library_books', route: '/admin/atlas', exact: false }, { label: 'Barómetro', icon: 'bar_chart', route: '/admin/datasets', exact: false }];
+    readonly mainLinks = [{ label: 'Inicio', icon: 'dashboard', route: '/admin/dashboard', exact: true }, { label: 'Observatorios', icon: 'account_balance', route: '/admin/departamentos', exact: false }, { label: 'Publicaciones', icon: 'description', route: '/admin/publicaciones', exact: false }, { label: 'Atlas', icon: 'library_books', route: '/admin/atlas', exact: false }, { label: 'Barómetro', icon: 'bar_chart', route: '/admin/barometro', exact: false }];
     readonly visibleManagementLinks = computed(() => this.observatoryAdmin() ? this.managementLinks.slice(0, 2) : this.managementLinks);
     readonly managementLinks = [{ label: 'Usuarios', icon: 'group', route: '/admin/usuarios' }, { label: 'Permisos', icon: 'security', route: '/admin/permisos' }, { label: 'Configuración del sitio', icon: 'tune', route: '/admin/configuracion' }];
     readonly visibleMainLinks = computed(() => this.editor() || this.observatoryAdmin() ? this.mainLinks.slice(0, 3) : this.mainLinks);

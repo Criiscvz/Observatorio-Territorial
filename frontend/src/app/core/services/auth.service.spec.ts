@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
 import { environment } from '../../../environments/environment';
 import { AuthSessionService } from './auth-session.service';
+import { RegisterRequest } from '../models';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -207,6 +208,129 @@ describe('AuthService', () => {
       expect(service.hasRole('ADMIN')).toBe(true);
       expect(service.hasAnyRole(['ADMIN', 'USER'])).toBe(true);
       expect(service.hasAnyRole(['USER'])).toBe(false);
+    });
+
+    it('keeps a supervisor’s review and assignment privileges scoped to the server-provided observatories', () => {
+      service.checkAuth().subscribe();
+      httpMock.expectOne(`${environment.apiUrl}/user`).flush({
+        id: 42,
+        name: 'Supervisión',
+        email: 'supervision@example.test',
+        roles: [{ name: ' admin_observatorio ' }],
+        departamentos: [
+          { id: 3, nombre: 'Salud', codigo_interno: 'SALUD', role: 'admin', puede_revisar: true },
+          { id: 4, nombre: 'Laboral', codigo_interno: 'LAB', role: 'admin', puede_agregar_editores: true },
+        ],
+      });
+
+      expect(service.isObservatoryAdmin()).toBe(true);
+      expect(service.hasWorkspace()).toBe(true);
+      expect(service.hasRoleInDepartamento('3', ['ADMIN'])).toBe(true);
+      expect(service.hasRoleInDepartamento('9', ['ADMIN'])).toBe(false);
+      expect(service.canReviewObservatory()).toBe(true);
+      expect(service.canReviewObservatory('3')).toBe(true);
+      expect(service.canReviewObservatory('4')).toBe(false);
+      expect(service.canReviewObservatory('9')).toBe(false);
+      expect(service.canAssignEditors()).toBe(true);
+
+      const supervisor = service.user()!;
+      service.updateUser({ ...supervisor, departamentos: supervisor.departamentos?.filter(item => item.id === '3') });
+      expect(service.canReviewObservatory('3')).toBe(true);
+      expect(service.canAssignEditors()).toBe(false);
+
+      service.clearAuthSilent();
+      expect(service.hasRoleInDepartamento('3', ['ADMIN'])).toBe(false);
+      expect(service.canReviewObservatory()).toBe(false);
+      expect(service.canAssignEditors()).toBe(false);
+    });
+
+    it.each([' SUSCRIPTOR ', 'subscriptor'])('recognizes the existing subscriber role %s without granting a workspace', role => {
+      service.checkAuth().subscribe();
+      httpMock.expectOne(`${environment.apiUrl}/user`).flush({
+        id: 43, name: 'Suscripción', email: 'lector@example.test', role,
+      });
+
+      expect(service.userRole()).toBe('SUBSCRIBER');
+      expect(service.isSubscriber()).toBe(true);
+      expect(service.hasWorkspace()).toBe(false);
+    });
+
+    it('defaults an unknown role to a regular user even if the payload contains a review flag', () => {
+      service.checkAuth().subscribe();
+      httpMock.expectOne(`${environment.apiUrl}/user`).flush({
+        id: 43, name: 'Cuenta', email: 'cuenta@example.test', role: 'UNRECOGNIZED',
+        departamentos: [{ id: '3', rol: 'ADMIN', puede_revisar: true, puede_agregar_editores: true }],
+      });
+
+      expect(service.isUser()).toBe(true);
+      expect(service.hasWorkspace()).toBe(false);
+      expect(service.canReviewObservatory('3')).toBe(false);
+      expect(service.canAssignEditors()).toBe(false);
+    });
+  });
+
+  describe('Registration and email verification', () => {
+    const signup: RegisterRequest = {
+      name: 'Cuenta de prueba', email: 'Usuario@example.test',
+      password: 'test-registration-example', password_confirmation: 'test-registration-example',
+    };
+    const email = 'usuario@example.test';
+    const csrfUrl = new URL('/sanctum/csrf-cookie', environment.apiUrl).toString();
+
+    it.each([true, false])('only keeps the pending email when verification_required is %s', required => {
+      const result = vi.fn();
+      service.setPendingVerificationEmail('previous@example.test');
+      service.register(signup).subscribe(result);
+      expect(service.isLoading()).toBe(true);
+      httpMock.expectNone(`${environment.apiUrl}/register`);
+      httpMock.expectOne({ url: csrfUrl, method: 'GET' }).flush({});
+      const request = httpMock.expectOne({ url: `${environment.apiUrl}/register`, method: 'POST' });
+      expect(request.request.body).toEqual(signup);
+
+      const response = { message: 'Cuenta creada', email, verification_required: required, email_sent: required, resend_after: 60 };
+      request.flush(response);
+
+      expect(result).toHaveBeenCalledExactlyOnceWith(response);
+      expect(service.getPendingVerificationEmail()).toBe(required ? email : '');
+      expect(service.isLoading()).toBe(false);
+      expect(service.isAuthenticated()).toBe(false);
+    });
+
+    it('retains the pending address after an invalid code and starts a session only after verification succeeds', () => {
+      service.setPendingVerificationEmail(email);
+      const changes = vi.fn();
+      service.sessionChanges$.subscribe(changes);
+      const rejected = vi.fn();
+      service.verifyEmail(email, '012345').subscribe({ error: rejected });
+      expect(service.isLoading()).toBe(true);
+      httpMock.expectOne({ url: csrfUrl, method: 'GET' }).flush({});
+      const verify = httpMock.expectOne({ url: `${environment.apiUrl}/verify-email-code`, method: 'POST' });
+      expect(verify.request.body).toEqual({ email, code: '012345' });
+      verify.flush({}, { status: 422, statusText: 'Unprocessable Content' });
+      expect(rejected).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 422 }));
+      expect(service.getPendingVerificationEmail()).toBe(email);
+      expect(service.isLoading()).toBe(false);
+      expect(service.isAuthenticated()).toBe(false);
+      expect(changes).not.toHaveBeenCalled();
+
+      const resent = vi.fn();
+      service.resendVerificationCode(email).subscribe(resent);
+      httpMock.expectOne({ url: csrfUrl, method: 'GET' }).flush({});
+      const resend = httpMock.expectOne({ url: `${environment.apiUrl}/resend-verification-code`, method: 'POST' });
+      expect(resend.request.body).toEqual({ email });
+      resend.flush({ message: 'Código enviado.', resend_after: 45 });
+      expect(resent).toHaveBeenCalledExactlyOnceWith({ message: 'Código enviado.', resend_after: 45 });
+      expect(service.getPendingVerificationEmail()).toBe(email);
+      expect(service.isAuthenticated()).toBe(false);
+
+      service.verifyEmail(email, '023456').subscribe();
+      httpMock.expectOne({ url: csrfUrl, method: 'GET' }).flush({});
+      httpMock.expectOne({ url: `${environment.apiUrl}/verify-email-code`, method: 'POST' })
+        .flush({ user: { id: 43, name: signup.name, rol: 'USER', email } });
+      expect(service.user()?.email).toBe(email);
+      expect(service.getPendingVerificationEmail()).toBe('');
+      expect(service.isLoading()).toBe(false);
+      expect(changes).toHaveBeenCalledExactlyOnceWith('login');
     });
   });
 });

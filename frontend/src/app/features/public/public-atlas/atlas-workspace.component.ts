@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, TemplateRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, TemplateRef, ViewChild, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -26,7 +26,8 @@ export function atlasHttpUrl(control: AbstractControl) {
 @Component({
   selector: 'app-atlas-workspace', standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink, MatDialogModule, MatIconModule, MatProgressSpinnerModule, MatSnackBarModule],
-  templateUrl: './atlas-workspace.component.html', styleUrl: './atlas-workspace.component.scss',
+  templateUrl: './atlas-workspace.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './atlas-workspace.component.scss',
 })
 export class AtlasWorkspaceComponent implements OnInit {
   private readonly categoryService = inject(AtlasCategoriaService);

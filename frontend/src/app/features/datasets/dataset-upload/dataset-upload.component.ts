@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -49,6 +49,7 @@ import { DatasetUploadFacade } from './dataset-upload.facade';
     TranslateModule,
   ],
   templateUrl: './dataset-upload.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dataset-upload.component.scss',
 })
 export class DatasetUploadComponent implements OnInit {

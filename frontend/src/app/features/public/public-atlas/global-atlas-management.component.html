@@ -117,11 +117,11 @@
               <span
                 class="atlas-file-icon"
                 [style.--category-color]="
-                  categoryVisual(item.atlas_categoria?.nombre || '', item.atlas_categoria?.icono)
+                  categoryVisual(item.atlas_categoria?.nombre || '', $safeNavigationMigration(item.atlas_categoria?.icono))
                     .color
                 "
                 ><mat-icon>{{
-                  categoryVisual(item.atlas_categoria?.nombre || '', item.atlas_categoria?.icono)
+                  categoryVisual(item.atlas_categoria?.nombre || '', $safeNavigationMigration(item.atlas_categoria?.icono))
                     .icon
                 }}</mat-icon></span
               >

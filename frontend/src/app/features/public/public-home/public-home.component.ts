@@ -1,5 +1,5 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, computed, inject, OnInit, PLATFORM_ID, signal, DestroyRef } from '@angular/core';
+import { Component, computed, inject, OnInit, PLATFORM_ID, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -37,6 +37,7 @@ const EMPTY_PUBLIC_STATS = {
     PublicNavbarComponent,
   ],
   templateUrl: './public-home.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './public-home.component.scss',
 })
 export class PublicHomeComponent implements OnInit {

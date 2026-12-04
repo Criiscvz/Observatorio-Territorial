@@ -14,7 +14,7 @@ describe('PublicCatalogService', () => {
     expect(value).toBe(expected);
   });
 
-  it('consulta el catálogo general por tipo cuando el Barómetro no tiene observatorio', () => {
+  it('consulta el catálogo general por tipo cuando no se limita a un observatorio', () => {
     const api = { get: vi.fn(() => of({ data: [] })) };
     TestBed.configureTestingModule({ providers: [{ provide: ApiService, useValue: api }] });
 

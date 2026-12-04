@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -36,6 +36,7 @@ import {
     MatSnackBarModule,
   ],
   templateUrl: './global-atlas-management.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './global-atlas-management.component.scss',
 })
 export class GlobalAtlasManagementComponent implements OnInit {

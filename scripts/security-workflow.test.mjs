@@ -55,7 +55,7 @@ test('backend uses forced testing settings and only a local disposable PostgreSQ
     'TEST_DB_DATABASE: observatorio_ci_test', "TEST_DB_PORT: ${{ job.services.postgres.ports['5432'] }}",
     'composer install --no-interaction --prefer-dist --no-progress --no-scripts --no-plugins',
     'run: composer check-platform-reqs',
-    'run: php vendor/bin/phpunit --no-progress',
+    'vendor/bin/phpunit --no-progress',
     'RegistroDatoPostgresTest|EloquentRegistroDatoRepositoryTest|TestDatabaseIsolationTest']) {
     assert(source.includes(value), 'Required backend isolation or suite command is missing.');
   }
@@ -63,11 +63,24 @@ test('backend uses forced testing settings and only a local disposable PostgreSQ
 });
 
 test('frontend uses the lockfile, non-watch tests, header regressions and production build', () => {
-  for (const command of ['npm ci --no-audit --no-fund', 'npm test -- --watch=false',
+  for (const command of ['npm ci --no-audit --no-fund', 'npm run test:coverage',
     'npm run test:security-headers', 'npm run build:vercel', 'API_URL: /api',
     "SECURITY_CHECK_BUILD: '1'"]) assert(source.includes(command));
   assert(source.indexOf('run: npm run build:vercel') < source.indexOf('run: npm run test:security-headers'));
   assert(!/npm update|npm install/.test(source));
+});
+
+test('line coverage is measured by the existing suites and summarized without publishing raw reports', () => {
+  const sqlite = source.slice(source.indexOf('name: SQLite suite'), source.indexOf('name: PostgreSQL 16 JSONB and isolation suites'));
+  assert(source.includes('coverage: pcov'));
+  assert(sqlite.includes('pcov.directory=$PWD/app'));
+  assert(sqlite.includes('--coverage-clover="$RUNNER_TEMP/backend-coverage.xml"'));
+  assert(sqlite.includes('report-line-coverage.py clover "$RUNNER_TEMP/backend-coverage.xml" --minimum 64'));
+  const frontend = source.slice(source.indexOf('\n  frontend:'), source.indexOf('\n  result:'));
+  assert(frontend.includes('report-line-coverage.py vitest coverage/frontend/coverage-summary.json --minimum 69'));
+  assert(frontend.indexOf('run: npm run test:coverage') < frontend.indexOf('report-line-coverage.py vitest'));
+  assert.equal((source.match(/shell: bash\n\s+run: python3 .* \| tee -a "\$GITHUB_STEP_SUMMARY"/g) ?? []).length, 2);
+  assert(source.includes("python3 -B -m unittest discover -s scripts -p 'test_line_coverage.py'"));
 });
 
 test('dataset response contracts also run in the disposable PostgreSQL suite', () => {
@@ -136,8 +149,8 @@ test('quality gates run before application tests and remain required by Resultad
   for (const command of ['run: composer analyse', 'run: npm run lint', 'run: npm run test:quality']) {
     assert(source.includes(command));
   }
-  assert(source.indexOf('run: composer analyse') < source.indexOf('run: php vendor/bin/phpunit --no-progress'));
-  assert(source.indexOf('run: npm run lint') < source.indexOf('run: npm test -- --watch=false'));
+  assert(source.indexOf('run: composer analyse') < source.indexOf('name: SQLite suite'));
+  assert(source.indexOf('run: npm run lint') < source.indexOf('run: npm run test:coverage'));
 });
 
 test('locked dependency audits cannot be omitted or replaced by a force update in CI', () => {

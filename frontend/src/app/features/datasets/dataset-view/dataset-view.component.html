@@ -54,7 +54,7 @@
             </div>
           }
           <p class="dataset-subtitle">
-            {{ datasetInfo()?.total_registros | number }} {{ 'common.units.records' | translate }}
+            {{ $safeNavigationMigration(datasetInfo()?.total_registros) | number }} {{ 'common.units.records' | translate }}
           </p>
         </div>
       </div>
