@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
-use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class LegacyPublicationBridgeTest extends TestCase
@@ -79,28 +78,6 @@ class LegacyPublicationBridgeTest extends TestCase
         $blocked = false;
         try { app(LegacyPublicationRehearsal::class)->rollback($plan['batch_id']); } catch (\Throwable) { $blocked = true; }
         $this->assertTrue($blocked, 'Recovery must not discard subsequent edits.');
-    }
-
-    #[Group('legacy-publication-crud')]
-    public function test_old_creation_stores_only_a_new_publication_and_requires_explicit_destination_and_date(): void
-    {
-        Sanctum::actingAs($this->editor);
-        $payload = ['titulo' => 'Created with old payload', 'departamento_id' => $this->department->id, 'fecha_publicacion' => '2026-09-10'];
-        $this->postJson('/api/articulos', array_diff_key($payload, ['fecha_publicacion' => true]))->assertUnprocessable();
-        $id = $this->postJson('/api/articulos', $payload)->assertCreated()->assertJsonPath('estado', 'EN_REVISION')->json('id');
-        $this->assertDatabaseCount('articulos', 0); $this->assertDatabaseCount('observatorio_publicaciones', 1);
-        $this->assertDatabaseHas('publication_origins', ['source_id' => $id, 'target_id' => $id, 'source_kind' => 'compatibility']);
-        $this->assertSame($this->editor->id, ObservatorioPublicacion::findOrFail($id)->creado_por);
-        $this->putJson('/api/articulos/'.$id, ['titulo' => 'Still one publication'])->assertOk();
-        $this->postJson('/api/articulos', [...$payload, 'estado' => 'PUBLICADO'])->assertForbidden();
-        $this->postJson('/api/articulos', [...$payload, 'visibilidad' => 'suscriptor'])->assertForbidden();
-        $this->assertDatabaseCount('observatorio_publicaciones', 1);
-        Sanctum::actingAs($this->admin);
-        $reportId = $this->postJson('/api/reportes', ['nombre_indicador' => 'New report', 'departamento_id' => $this->department->id,
-            'fecha_publicacion' => '2026-09-10', 'link_url' => 'https://app.powerbi.com/view?r=synthetic', 'estado' => 'PUBLICADO'])
-            ->assertCreated()->assertJsonPath('estado', 'PUBLICACION')->json('id');
-        $this->assertDatabaseCount('reportes', 0);
-        $this->getJson('/api/reportes/'.$reportId)->assertOk()->assertJsonPath('nombre_indicador', 'New report');
     }
 
     public function test_editorial_permissions_rejection_and_revocation_apply_to_a_converted_article(): void
@@ -170,34 +147,6 @@ class LegacyPublicationBridgeTest extends TestCase
         $this->assertSame(0, app(PublicPublicationCatalog::class)->query()->count());
         Storage::disk('phase2-rehearsal')->assertExists($p->archivo_pdf);
         $this->assertNotNull($old->fresh());
-    }
-
-    #[Group('legacy-publication-crud')]
-    public function test_category_and_received_date_updates_are_shared_and_restricted_fields_cannot_change(): void
-    {
-        [$old, $p] = $this->convert();
-        $category = (string) Str::uuid();
-        DB::table('categorias_dataset')->insert(['id' => $category, 'nombre' => 'New category', 'codigo' => 'bridge-category']);
-        Sanctum::actingAs($this->editor);
-        $this->putJson('/api/articulos/'.$old->id, ['categoria_id' => $category, 'fecha_recepcion' => '2026-08-01', 'creado_por' => $this->admin->id])->assertOk();
-        $this->assertSame($this->editor->id, $p->fresh()->creado_por);
-        $this->getJson('/api/publico/publicaciones?categoria_id='.$category)->assertOk()->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.fecha_recepcion', '2026-08-01');
-        $this->putJson('/api/articulos/'.$old->id, ['estado' => 'ARCHIVADO', 'observacion_revision' => 'An editor cannot review'])->assertForbidden();
-        $this->putJson('/api/articulos/'.$old->id, ['visibilidad' => 'privado'])->assertUnprocessable();
-        $this->assertSame('PUBLICACION', $p->fresh()->estado);
-    }
-
-    #[Group('legacy-publication-crud')]
-    public function test_conflicting_old_ids_never_select_a_publication_to_edit(): void
-    {
-        [$old, $p] = $this->convert();
-        (new ObservatorioPublicacion())->forceFill(['id' => $old->id, 'tipo' => 'ARTICULO', 'codigo' => 'ART-COLLISION', 'titulo' => 'Different resource',
-            'departamento_id' => $this->department->id, 'creado_por' => $this->admin->id, 'fecha_publicacion' => '2026-09-10', 'estado' => 'PUBLICACION'])->saveOrFail();
-        Sanctum::actingAs($this->admin);
-        $this->getJson('/api/articulos/'.$old->id)->assertStatus(409);
-        $this->putJson('/api/articulos/'.$old->id, ['titulo' => 'Do not guess'])->assertStatus(409);
-        $this->assertSame('Original article', $p->fresh()->titulo);
     }
 
     public function test_failed_pdf_update_rolls_back_rows_metadata_and_only_removes_the_new_copy(): void

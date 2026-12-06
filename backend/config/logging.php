@@ -105,13 +105,6 @@ $config = [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
-        'legacy_publication_usage' => [
-            'driver' => 'monolog',
-            'level' => 'info',
-            'handler' => StreamHandler::class,
-            'handler_with' => ['stream' => 'php://stderr'],
-        ],
-
         'syslog' => [
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),

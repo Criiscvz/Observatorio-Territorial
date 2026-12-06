@@ -44,12 +44,6 @@ final class PublicationReviewWorkflow
             required: $publication->tipo !== 'ATLAS');
     }
 
-    /** Accepted only by the compatibility adapters; native requests retain their enum validation. */
-    public static function legacyState(string $state): string
-    {
-        return match ($state) { 'PUBLICADO' => 'PUBLICACION', 'BORRADOR' => 'EN_REVISION', default => $state };
-    }
-
     private function denyEditorObservation(array $input): void
     {
         $reason = $input['observacion_revision'] ?? null;

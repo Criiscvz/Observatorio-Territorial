@@ -18,8 +18,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Application\Auth\Contracts\VerificationCodeSender::class,
             \App\Infrastructure\Mail\ConfiguredVerificationCodeSender::class);
         $this->app->singleton(\App\Infrastructure\Observability\RequestTelemetry::class);
-        $this->app->bind(\App\Application\Publicaciones\LegacyPublicationInput::class,
-            \App\Presentation\Http\Validation\LegacyPublicationInputValidator::class);
     }
 
     /**

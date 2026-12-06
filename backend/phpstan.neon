@@ -17,7 +17,6 @@ parameters:
         - app/Rules/NewPassword.php
         - app/Rules/LoginPasswordBytes.php
         - app/Rules/StatisticsFilters.php
-        - app/Support/Http/FormRequestResolver.php
         - app/Rules/SharePointItemId.php
         - app/Rules/PublicationPdfFilename.php
     tmpDir: storage/framework/cache/phpstan

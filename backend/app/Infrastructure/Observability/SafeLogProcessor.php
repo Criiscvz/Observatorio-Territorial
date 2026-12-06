@@ -24,12 +24,6 @@ final class SafeLogProcessor
 
     public function __invoke(LogRecord $record): LogRecord
     {
-        if ($record->message === 'LEGACY_PUBLICATION_REQUEST') {
-            $context = array_intersect_key($record->context, array_flip(['route', 'method', 'status', 'request_id']));
-
-            return $record->with(context: self::context($context), extra: []);
-        }
-
         $correlation = app()->bound(RequestTelemetry::class) ? app(RequestTelemetry::class)->correlation() : [];
         $message = in_array($record->message, self::EVENTS, true) ? $record->message
             : (self::MESSAGES[$record->message] ?? 'APPLICATION_LOG');
