@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Application\Publicaciones\LegacyPublicationRehearsal;
 use App\Application\Publicaciones\PublicPublicationCatalog;
+use App\Application\Publicaciones\RehearsalPublicationCatalog;
 use App\Infrastructure\Persistence\Eloquent\Models\ArticuloModel;
 use App\Infrastructure\Persistence\Eloquent\Models\ReporteModel;
 use App\Models\Departamento;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class LegacyPublicationBridgeTest extends TestCase
@@ -57,6 +59,36 @@ class LegacyPublicationBridgeTest extends TestCase
         $plan = ['version' => 1, 'batch_id' => (string) Str::uuid(), 'records' => [$decision]];
         app(LegacyPublicationRehearsal::class)->apply($plan);
         return [$model, ObservatorioPublicacion::findOrFail($decision['target_id']), $plan];
+    }
+
+    public static function catalogModes(): array
+    {
+        return ['combined catalog' => [false], 'unified catalog' => [true]];
+    }
+
+    public function test_reconciled_catalog_preserves_results_counts_and_category_after_switching_sources(): void
+    {
+        $category = (string) Str::uuid();
+        DB::table('categorias_dataset')->insert(['id' => $category, 'nombre' => 'Investigación', 'codigo' => 'bridge-reconciliation']);
+        [, $article] = $this->convert('articulos', ['categoria_id' => $category]);
+        $this->convert('articulos', ['visibilidad' => 'privado']);
+        $this->convert('reportes', ['visibilidad' => 'suscriptor']);
+
+        $catalog = '/api/publico/publicaciones';
+        $stats = '/api/publico/estadisticas';
+        $combined = $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 2);
+        $totals = $this->getJson($stats)->assertOk()->assertJsonPath('articulos', 1)->assertJsonPath('reportes', 1);
+
+        config(['publications.catalog_unified_only' => true]);
+        $this->getJson($catalog)->assertOk()->assertExactJson($combined->json());
+        $this->getJson($stats)->assertOk()->assertExactJson($totals->json());
+        $this->getJson($catalog.'?categoria_id='.$category)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $article->id)->assertJsonPath('data.0.categoria.nombre', 'Investigación')
+            ->assertJsonPath('data.0.fecha_recepcion', '2026-09-01');
+
+        ArticuloModel::create(['departamento_id' => $this->department->id, 'titulo' => 'Pendiente de convertir', 'estado' => 'PUBLICADO']);
+        $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 2);
+        $this->assertSame(3, app(RehearsalPublicationCatalog::class)->query()->count());
     }
 
     public function test_editorial_updates_keep_the_mapped_identity_and_original_record(): void
@@ -168,8 +200,10 @@ class LegacyPublicationBridgeTest extends TestCase
         $this->assertDatabaseCount('publication_origins', 1);
     }
 
-    public function test_private_and_subscriber_destinations_keep_authorization_on_catalog_and_files(): void
+    #[DataProvider('catalogModes')]
+    public function test_private_and_subscriber_destinations_keep_authorization_on_catalog_and_files(bool $unifiedOnly): void
     {
+        config(['publications.catalog_unified_only' => $unifiedOnly]);
         [, $p] = $this->convert('reportes', ['visibilidad' => 'suscriptor']);
         $download = '/api/departamentos/publicaciones/'.$p->id.'/download';
         $subscriber = User::factory()->create(['rol' => 'SUBSCRIBER']);
@@ -229,8 +263,10 @@ class LegacyPublicationBridgeTest extends TestCase
             ->assertJsonPath('data.0.id', $p->id)->assertJsonPath('data.0.categoria_id', null)->assertJsonPath('data.0.categoria', null);
     }
 
-    public function test_current_and_legacy_pdf_urls_share_bytes_and_reader_headers(): void
+    #[DataProvider('catalogModes')]
+    public function test_current_and_legacy_pdf_urls_share_bytes_and_reader_headers(bool $unifiedOnly): void
     {
+        config(['publications.catalog_unified_only' => $unifiedOnly]);
         [, $publication] = $this->convert('reportes');
         $current = $this->get('/api/departamentos/publicaciones/'.$publication->id.'/download')->assertOk();
         $legacy = $this->get('/api/reportes/fichas/bridge.pdf')->assertOk();

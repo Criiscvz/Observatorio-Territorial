@@ -9,6 +9,7 @@ use App\Models\ObservatorioPublicacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -68,6 +69,39 @@ class PublicPublicationCatalogTest extends TestCase
         $this->getJson('/api/publico/publicaciones')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('meta.total', 1)->assertJsonPath('counts.ARTICULO', 1)->assertJsonPath('counts.REPORTE', 0);
         $this->getJson('/api/publico/publicaciones?departamento_id='.$private->id)->assertNotFound();
+    }
+
+    public function test_unified_mode_serves_the_catalog_and_totals_without_either_legacy_table(): void
+    {
+        $department = $this->department();
+        $article = $this->publication($department);
+        $this->publication($department, ['tipo' => 'REPORTE']);
+        $this->publication($this->department(false), ['tipo' => 'LIBRO']);
+        ArticuloModel::create(['departamento_id' => $department->id, 'titulo' => 'Pendiente de conciliar', 'estado' => 'PUBLICADO']);
+        ReporteModel::create(['departamento_id' => $department->id, 'nombre_indicador' => 'Reporte pendiente de conciliar']);
+
+        $catalog = '/api/publico/publicaciones?departamento_id='.$department->id;
+        $stats = '/api/publico/estadisticas';
+        $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 4);
+        $this->getJson($stats)->assertOk()->assertJsonPath('articulos', 2)->assertJsonPath('reportes', 2);
+
+        config(['publications.catalog_unified_only' => true]);
+        Schema::rename('articulos', 'rehearsal_articulos');
+        Schema::rename('reportes', 'rehearsal_reportes');
+        try {
+            $this->getJson($catalog.'&tipo=ARTICULO&q=PEREZ')->assertOk()->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.id', $article->id)->assertJsonPath('counts.ARTICULO', 1)
+                ->assertJsonPath('counts.REPORTE', 1)->assertJsonPath('counts.LIBRO', 0);
+            $this->getJson($stats)->assertOk()
+                ->assertJsonPath('articulos', 1)->assertJsonPath('reportes', 1)->assertJsonPath('libros', 0);
+        } finally {
+            Schema::rename('rehearsal_reportes', 'reportes');
+            Schema::rename('rehearsal_articulos', 'articulos');
+        }
+
+        config(['publications.catalog_unified_only' => false]);
+        $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 4);
+        $this->getJson($stats)->assertOk()->assertJsonPath('articulos', 2)->assertJsonPath('reportes', 2);
     }
 
     public function test_explicit_contract_redacts_private_fields_and_editor_is_not_a_subscriber(): void

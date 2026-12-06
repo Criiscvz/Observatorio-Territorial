@@ -7,14 +7,17 @@ namespace App\Application\Publicaciones;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-/** Transitional SQL read model. Each source remains identifiable until reconciliation. */
+/** SQL read model for the public library and its totals. */
 class PublicPublicationCatalog
 {
     public const TYPES = ['ARTICULO', 'REPORTE', 'LIBRO'];
 
     public function query(array $filters = []): Builder
     {
-        $sources = $this->publications()->unionAll($this->legacy('articulos'))->unionAll($this->legacy('reportes'));
+        $sources = $this->publications();
+        if ($this->includesLegacySources()) {
+            $sources->unionAll($this->legacy('articulos'))->unionAll($this->legacy('reportes'));
+        }
         $query = DB::query()->fromSub($sources, 'catalog');
         foreach (['tipo', 'departamento_id', 'categoria_id'] as $key) {
             if (filled($filters[$key] ?? null)) {
@@ -37,6 +40,11 @@ class PublicPublicationCatalog
     {
         return $this->query($filters)->orderByRaw('fecha_publicacion DESC NULLS LAST')
             ->orderByDesc('created_at')->orderBy('origen')->orderBy('id');
+    }
+
+    protected function includesLegacySources(): bool
+    {
+        return ! config('publications.catalog_unified_only');
     }
 
     protected function publications(): Builder
