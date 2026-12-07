@@ -4,7 +4,7 @@
 
 ## Versión y significado de los estados
 
-- La rama de referencia para la entrega del proyecto es `pruebas-rediseno` (`ca444d6`). El último backend acreditado en Render para este corte es `387adc1`, de la entrega del 4 de diciembre. [PR #97](https://github.com/Criiscvz/Observatorio-Territorial/pull/97)
+- La rama de referencia para la entrega del proyecto es `pruebas-rediseno` (`2a6c4ea`). El último backend acreditado en Render para este corte es `387adc1`, de la entrega del 4 de diciembre. [PR #97](https://github.com/Criiscvz/Observatorio-Territorial/pull/97)
 - La rama predeterminada de GitHub es `main` (`c3934bb`). `deploy-gratis` (`931b0e8`) conserva su despliegue separado y queda fuera de la evidencia funcional de este corte.
 - El candidato de retiro de rutas del [PR #99](https://github.com/Criiscvz/Observatorio-Territorial/pull/99) está en borrador y pasó la comprobación `Resultado` en `985c0ec`. El ensayo del retiro de tablas y su recuperación se realizó sobre copias locales separadas de ese PR.
 
@@ -132,7 +132,7 @@
 
 **Evidencia.** CI ejecuta auditorías sobre los locks de npm y Composer. Se retiraron Bun, `install` y las librerías del [análisis gráfico antiguo](RETIRO_ANALISIS_GRAFICO_20261110.md). Se integraron actualizaciones de dependencias y parches en los [PR #95](https://github.com/Criiscvz/Observatorio-Territorial/pull/95) y [#97](https://github.com/Criiscvz/Observatorio-Territorial/pull/97).
 
-**Alertas de GitHub.** El 6 de diciembre se activaron las alertas de Dependabot y se verificó la configuración por API. La primera consulta encontró un aviso de severidad baja en desarrollo. El candidato `985c0ec` del PR #99 contiene la versión corregida para ese aviso. Verificar su cierre tras trasladar el parche a `main`. Si se pospone el retiro de rutas, tramitar el parche por separado. Los PR automáticos de seguridad siguen desactivados. Dependabot vigila la rama predeterminada `main`. CI audita los cambios que se proponen en `pruebas-rediseno`. [Alcance de las alertas de Dependabot](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
+**Alertas de GitHub.** El 6 de diciembre se activaron las alertas de Dependabot y se verificó la configuración por API. La primera consulta encontró un aviso de severidad baja en desarrollo. La corrección pasó CI y se integró en `pruebas-rediseno`. Dependabot vigila la rama predeterminada `main`. Verificar el cierre del aviso cuando esa rama reciba el parche. Los PR automáticos de seguridad siguen desactivados. CI audita los cambios que se proponen en `pruebas-rediseno`. [PR #101](https://github.com/Criiscvz/Observatorio-Territorial/pull/101) · [Alcance de las alertas de Dependabot](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
 
 **Pendiente.** `fakerphp/faker` v1.24.1 conserva fecha `2024-11-21` en el lockfile de desarrollo. Inventariar vigencia y soporte por entorno, evaluar sustituciones y acordar con DIIT las excepciones al criterio de seis meses. El instalador heredado que ignora los requisitos de plataforma se trata en A-05.
 
@@ -187,7 +187,7 @@ El seguimiento de A-02 se conserva en los informes de [datasets](VALIDACIONES_DA
 
 ## Orden propuesto para completar la subsanación
 
-1. Cerrar la medición y verificar el despliegue de NC-04/A-07. Confirmar en `main` el cierre del aviso de Dependabot cuando llegue su parche. Si la medición retrasa el PR #99, separar el parche de dependencias.
+1. Cerrar la medición y verificar el despliegue de NC-04/A-07. Confirmar en `main` el cierre del aviso de Dependabot cuando llegue el parche ya integrado en `pruebas-rediseno`.
 2. Acordar con el responsable del repositorio y DIIT el tratamiento del historial para NC-03/15. Completar el inventario de dependencias y acordar quién revisará las alertas de NC-12.
 3. Revisar permisos, contratos, entradas y regresiones de las API vigentes para NC-05 y A-01 a A-03. Preparar por separado el retiro de tablas con verificación de respaldo y reversión.
 4. Con la ficha técnica de DIIT, homologar el alojamiento, migraciones, integraciones, telemetría y custodia del respaldo. Actualizar la evidencia en la versión presentada y solicitar la reevaluación formal.
