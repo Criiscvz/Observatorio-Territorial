@@ -14,29 +14,6 @@ final class LegacyPublicationBridge
 {
     public function __construct(private readonly ReadPublicationPdf $readPdf) {}
 
-    private function resolveReport(string $id): ?ObservatorioPublicacion
-    {
-        $origin = null;
-        if (Schema::hasTable('publication_origins')) {
-            $origin = DB::table('publication_origins')->where('source_table', 'reportes')->where('source_id', $id)->first();
-        }
-        if (! Schema::hasTable('observatorio_publicaciones')) { abort_if($origin !== null, 404); return null; }
-        $native = ObservatorioPublicacion::withoutGlobalScopes()->whereKey($id)->where('tipo', 'REPORTE')->first();
-        // Never guess between two different resources sharing a URL identity.
-        if ($origin && $native && $origin->target_id !== $native->id) { abort(409, 'Identidad ambigua; utiliza la biblioteca de publicaciones.'); }
-        if ($origin?->source_kind === 'compatibility' && DB::table('reportes')->where('id', $id)->exists()) {
-            abort(409, 'Identidad ambigua; utiliza la biblioteca de publicaciones.');
-        }
-        if (! $origin && $native && DB::table('reportes')->where('id', $id)->exists()) {
-            abort(409, 'Identidad ambigua; utiliza la biblioteca de publicaciones.');
-        }
-        if (! $origin && ! $native) { return null; }
-        $publication = ObservatorioPublicacion::query()->whereKey($origin?->target_id ?? $id)->where('tipo', 'REPORTE')->first();
-        abort_unless($publication, 404);
-
-        return $publication;
-    }
-
     private function authorizeRead(Request $request, ObservatorioPublicacion $p): void
     {
         $user = $request->user('sanctum') ?: $request->user();
@@ -54,10 +31,21 @@ final class LegacyPublicationBridge
         // Ambiguous/shared identities are never resolved by picking the first row.
         abort_unless($maps->count() === 1, 404);
         $map = $maps->first();
-        $otherReferences = DB::table('reportes')->where('id', '!=', $map->source_id)
-            ->where('ficha_indicador', 'like', '%'.$filename)->get(['ficha_indicador']);
-        abort_if($otherReferences->contains(fn ($row) => basename(parse_url((string) $row->ficha_indicador, PHP_URL_PATH) ?: '') === $filename), 404);
-        $publication = $this->resolveReport($map->source_id);
+        $hasLegacyReports = Schema::hasTable('reportes');
+        if ($hasLegacyReports) {
+            $otherReferences = DB::table('reportes')->where('id', '!=', $map->source_id)
+                ->where('ficha_indicador', 'like', '%'.$filename)->get(['ficha_indicador']);
+            abort_if($otherReferences->contains(fn ($row) => basename(parse_url((string) $row->ficha_indicador, PHP_URL_PATH) ?: '') === $filename), 404);
+        }
+
+        abort_unless(Schema::hasTable('observatorio_publicaciones'), 404);
+        $conflictsWithNativeId = $map->source_id !== $map->target_id
+            && ObservatorioPublicacion::withoutGlobalScopes()->whereKey($map->source_id)->where('tipo', 'REPORTE')->exists();
+        $conflictsWithLegacyId = $hasLegacyReports && $map->source_kind === 'compatibility'
+            && DB::table('reportes')->where('id', $map->source_id)->exists();
+        abort_if($conflictsWithNativeId || $conflictsWithLegacyId, 409, 'Identidad ambigua; utiliza la biblioteca de publicaciones.');
+
+        $publication = ObservatorioPublicacion::query()->whereKey($map->target_id)->where('tipo', 'REPORTE')->first();
         abort_unless($publication, 404);
         $this->authorizeRead($request, $publication);
         return $this->readPdf->execute($request->user('sanctum') ?: $request->user(),

@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -61,9 +62,13 @@ class LegacyPublicationBridgeTest extends TestCase
         return [$model, ObservatorioPublicacion::findOrFail($decision['target_id']), $plan];
     }
 
-    public static function catalogModes(): array
+    public static function publicationReadModes(): array
     {
-        return ['combined catalog' => [false], 'unified catalog' => [true]];
+        return [
+            'combined catalog' => [false, false],
+            'unified catalog' => [true, false],
+            'unified catalog without reportes' => [true, true],
+        ];
     }
 
     public function test_reconciled_catalog_preserves_results_counts_and_category_after_switching_sources(): void
@@ -200,11 +205,14 @@ class LegacyPublicationBridgeTest extends TestCase
         $this->assertDatabaseCount('publication_origins', 1);
     }
 
-    #[DataProvider('catalogModes')]
-    public function test_private_and_subscriber_destinations_keep_authorization_on_catalog_and_files(bool $unifiedOnly): void
+    #[DataProvider('publicationReadModes')]
+    public function test_private_and_subscriber_destinations_keep_authorization_on_catalog_and_files(bool $unifiedOnly, bool $withoutLegacyReports): void
     {
         config(['publications.catalog_unified_only' => $unifiedOnly]);
         [, $p] = $this->convert('reportes', ['visibilidad' => 'suscriptor']);
+        if ($withoutLegacyReports) {
+            Schema::rename('reportes', 'rehearsal_reportes');
+        }
         $download = '/api/departamentos/publicaciones/'.$p->id.'/download';
         $subscriber = User::factory()->create(['rol' => 'SUBSCRIBER']);
         $other = User::factory()->create(['rol' => 'EDITOR']);
@@ -263,11 +271,14 @@ class LegacyPublicationBridgeTest extends TestCase
             ->assertJsonPath('data.0.id', $p->id)->assertJsonPath('data.0.categoria_id', null)->assertJsonPath('data.0.categoria', null);
     }
 
-    #[DataProvider('catalogModes')]
-    public function test_current_and_legacy_pdf_urls_share_bytes_and_reader_headers(bool $unifiedOnly): void
+    #[DataProvider('publicationReadModes')]
+    public function test_current_and_legacy_pdf_urls_share_bytes_and_reader_headers(bool $unifiedOnly, bool $withoutLegacyReports): void
     {
         config(['publications.catalog_unified_only' => $unifiedOnly]);
         [, $publication] = $this->convert('reportes');
+        if ($withoutLegacyReports) {
+            Schema::rename('reportes', 'rehearsal_reportes');
+        }
         $current = $this->get('/api/departamentos/publicaciones/'.$publication->id.'/download')->assertOk();
         $legacy = $this->get('/api/reportes/fichas/bridge.pdf')->assertOk();
         $current->assertStreamedContent("%PDF-1.4\nOriginal fixture\n%%EOF");
@@ -278,6 +289,42 @@ class LegacyPublicationBridgeTest extends TestCase
         }
         $current->assertHeader('Content-Type', 'application/pdf')->assertHeaderMissing('Location');
         $this->assertStringContainsString('no-store', $current->headers->get('Cache-Control'));
+    }
+
+    public function test_unmapped_ficha_requires_its_original_report_even_if_the_file_still_exists(): void
+    {
+        $url = '/api/reportes/fichas/unmapped.pdf';
+        $pdf = "%PDF-1.4\nUnmapped fixture\n%%EOF";
+        ReporteModel::create(['nombre_indicador' => 'Unmapped report', 'departamento_id' => $this->department->id,
+            'visibilidad' => 'publico', 'ficha_indicador' => $url]);
+        Storage::disk('phase2-rehearsal')->put('public/fichas/unmapped.pdf', $pdf);
+        $this->get($url)->assertOk()->assertContent($pdf);
+
+        Schema::rename('reportes', 'rehearsal_reportes');
+
+        $this->getJson($url)->assertNotFound()->assertExactJson(['message' => 'Ficha no encontrada']);
+        Storage::disk('phase2-rehearsal')->assertExists('public/fichas/unmapped.pdf');
+    }
+
+    public function test_ambiguous_ficha_is_denied_with_legacy_references_and_with_origins_only(): void
+    {
+        [$original, $publication] = $this->convert('reportes');
+        $url = '/api/reportes/fichas/bridge.pdf';
+        $privateReport = ReporteModel::create(['nombre_indicador' => 'Restricted reference',
+            'ficha_indicador' => $url, 'visibilidad' => 'privado']);
+        $this->getJson($url)->assertNotFound();
+        $privateReport->delete();
+        $this->getJson($url)->assertNotFound();
+
+        $duplicateTarget = $publication->replicate();
+        $duplicateTarget->codigo = 'REP-MIG-DUPLICATE';
+        $duplicateTarget->saveOrFail();
+        $origin = (array) DB::table('publication_origins')->where('source_id', $original->id)->first();
+        DB::table('publication_origins')->insert([...$origin, 'id' => (string) Str::uuid(),
+            'source_id' => $privateReport->id, 'target_id' => $duplicateTarget->id]);
+        Schema::rename('reportes', 'rehearsal_reportes');
+
+        $this->getJson($url)->assertNotFound();
     }
 
     public function test_revoked_editor_cannot_open_the_stored_pdf_through_either_adapter(): void
