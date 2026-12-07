@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /** Counts only: never migrates, emits source values, or infers missing owners. */
 class InventoryPublications extends Command
@@ -17,6 +18,10 @@ class InventoryPublications extends Command
     {
         $legacy = [];
         foreach (['articulos', 'reportes'] as $table) {
+            if (! Schema::hasTable($table)) {
+                $legacy[$table] = null;
+                continue;
+            }
             $active = DB::table($table)->whereNull('deleted_at');
             $legacy[$table] = [
                 'total' => DB::table($table)->count(), 'active' => (clone $active)->count(),
@@ -32,21 +37,23 @@ class InventoryPublications extends Command
                     ->from('observatorio_publicaciones as p')->whereColumn('p.id', $table.'.id'))->count(),
             ];
         }
+        $sourceTablesRetained = ! in_array(null, $legacy, true);
         $unified = DB::table('observatorio_publicaciones');
         $result = [
             'read_only' => true, 'target' => 'observatorio_publicaciones', 'legacy' => $legacy,
             'target_total' => (clone $unified)->count(),
             'target_by_type' => (clone $unified)->selectRaw('tipo, COUNT(*) total')->groupBy('tipo')->pluck('total', 'tipo')->all(),
             'target_without_department' => (clone $unified)->whereIn('tipo', ['ARTICULO', 'REPORTE', 'LIBRO'])->whereNull('departamento_id')->count(),
-            'legacy_owner_decisions_required' => array_sum(array_column($legacy, 'active')),
+            'legacy_owner_decisions_required' => $sourceTablesRetained ? array_sum(array_column($legacy, 'active')) : null,
             'automatic_migration_enabled' => false,
-            'source_tables_retained' => true,
+            'source_tables_retained' => $sourceTablesRetained,
         ];
         if ($this->option('json')) {
             $this->line(json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
         } else {
             $this->table(['Source', 'Active', 'Deleted', 'Missing department', 'Missing date', 'ID collision'],
-                array_map(fn ($table, $row) => [$table, $row['active'], $row['soft_deleted'], $row['without_department'],
+                array_map(fn ($table, $row) => $row === null ? [$table, 'Unavailable', '-', '-', '-', '-']
+                    : [$table, $row['active'], $row['soft_deleted'], $row['without_department'],
                     $row['without_publication_date'], $row['id_collision_with_target']], array_keys($legacy), $legacy));
             $this->info('Read-only inventory complete. No automatic migration or table deletion is enabled.');
         }

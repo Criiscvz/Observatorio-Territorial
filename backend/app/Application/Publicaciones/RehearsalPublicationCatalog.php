@@ -11,7 +11,11 @@ class RehearsalPublicationCatalog extends PublicPublicationCatalog
 {
     public function query(array $filters = []): Builder
     {
-        app(LegacyPublicationRehearsal::class)->assertDisposable();
+        $rehearsal = app(LegacyPublicationRehearsal::class);
+        $rehearsal->assertDisposable();
+        if (! $rehearsal->sourceTablesRetained()) {
+            throw new LegacyRehearsalBlocked('Restore both legacy source tables before comparing the complete catalog.');
+        }
         return parent::query($filters);
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Application\Publicaciones\LegacyPublicationRehearsal;
+use App\Application\Publicaciones\LegacyRehearsalBlocked;
 use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -36,6 +37,8 @@ class RehearseLegacyPublications extends Command
             // Only counters/blocker codes and fixture IDs are printed; no source snapshots.
             $this->line(json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
             return isset($result['ready']) && ! $result['ready'] ? self::FAILURE : self::SUCCESS;
+        } catch (LegacyRehearsalBlocked $e) {
+            $this->error($e->getMessage());
         } catch (ValidationException) {
             $this->error('Invalid rehearsal manifest; values suppressed.');
         } catch (Throwable) {

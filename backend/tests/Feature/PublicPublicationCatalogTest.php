@@ -8,6 +8,7 @@ use App\Models\Departamento;
 use App\Models\ObservatorioPublicacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
@@ -141,13 +142,40 @@ class PublicPublicationCatalogTest extends TestCase
     {
         $article = ArticuloModel::create(['titulo' => 'Conservar íntegro', 'estado' => 'BORRADOR', 'visibilidad' => 'privado']);
         $before = $article->fresh()->getAttributes();
-        $this->assertSame(0, \Illuminate\Support\Facades\Artisan::call('publications:inventory', ['--json' => true]));
-        $result = json_decode(\Illuminate\Support\Facades\Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(0, Artisan::call('publications:inventory', ['--json' => true]));
+        $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame(1, $result['legacy_owner_decisions_required']);
+        $this->assertSame(0, $result['legacy']['reportes']['total']);
+        $this->assertTrue($result['source_tables_retained']);
         $this->assertFalse($result['automatic_migration_enabled']);
         $this->assertSame($before, $article->fresh()->getAttributes());
         $this->assertDatabaseCount('articulos', 1);
         $this->assertDatabaseCount('observatorio_publicaciones', 0);
+    }
+
+    public function test_inventory_distinguishes_unavailable_sources_and_keeps_unified_totals(): void
+    {
+        $publication = $this->publication($this->department());
+        $before = $publication->fresh()->getAttributes();
+        ArticuloModel::create(['titulo' => 'Synthetic source retained', 'estado' => 'BORRADOR']);
+        Schema::rename('reportes', 'rehearsal_reportes');
+
+        $this->assertSame(0, Artisan::call('publications:inventory', ['--json' => true]));
+        $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertNull($result['legacy']['reportes']);
+        $this->assertSame(1, $result['legacy']['articulos']['active']);
+        $this->assertNull($result['legacy_owner_decisions_required']);
+        $this->assertFalse($result['source_tables_retained']);
+
+        Schema::rename('articulos', 'rehearsal_articulos');
+        $this->assertSame(0, Artisan::call('publications:inventory', ['--json' => true]));
+        $result = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['articulos' => null, 'reportes' => null], $result['legacy']);
+        $this->assertSame(1, $result['target_total']);
+        $this->assertSame(['ARTICULO' => 1], $result['target_by_type']);
+        $this->artisan('publications:inventory')->expectsOutputToContain('Unavailable')->assertSuccessful();
+        $this->assertSame($before, $publication->fresh()->getAttributes());
+        $this->assertDatabaseCount('rehearsal_articulos', 1);
     }
 
     public function test_category_filter_and_source_keys_preserve_colliding_ids_without_guessing_duplicates(): void

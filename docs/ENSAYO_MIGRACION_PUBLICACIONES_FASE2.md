@@ -59,6 +59,8 @@ php artisan publications:rehearse-legacy rollback --batch=UUID-DEL-LOTE
 
 La salida CLI contiene contadores, identificadores y motivos acotados. Los errores de validación o del motor no imprimen el manifiesto, filas originales ni credenciales.
 
+Si falta una tabla de origen, `preview` marca las decisiones afectadas y `apply` bloquea el lote completo. `rollback` también bloquea el lote si falta una fuente necesaria para cotejar las huellas. Restaura la tabla en la base desechable y repite la comprobación antes de aplicar o revertir. Un lote que solo utiliza una tabla disponible puede ensayarse por separado. La comparación del catálogo completo requiere las dos tablas originales.
+
 ## Evidencia de validación
 
 - SQLite: **295 pruebas, 2.431 aserciones**, ocho omisiones específicas de PostgreSQL.
