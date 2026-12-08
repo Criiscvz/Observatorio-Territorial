@@ -131,9 +131,15 @@ class ProtocolInputValidationTest extends TestCase
     }
 
     #[DataProvider('invalidContexts')]
-    public function test_legacy_read_context_is_validated_before_loading_the_document(mixed $context): void
+    public function test_pdf_read_context_is_validated_before_loading_the_document(mixed $context): void
     {
-        foreach (['/api/articulos/'.Str::uuid(), '/api/reportes/'.Str::uuid(), '/api/reportes/fichas/test.pdf', '/api/articulos', '/api/reportes'] as $url) {
+        $department = Departamento::create(['nombre' => 'Protocolo de PDF', 'codigo_interno' => 'PDF-PROTOCOL', 'publico' => true]);
+        $publication = ObservatorioPublicacion::create([
+            'departamento_id' => $department->id, 'creado_por' => User::factory()->create()->id,
+            'tipo' => 'REPORTE', 'codigo' => 'REP-PROTOCOL', 'titulo' => 'Validación de ficha',
+            'estado' => 'PUBLICACION', 'fecha_publicacion' => '2026-11-16',
+        ]);
+        foreach (['/api/reportes/fichas/test.pdf', '/api/departamentos/publicaciones/'.$publication->id.'/download'] as $url) {
             $this->getJson($url.'?'.http_build_query(['context' => $context]))->assertUnprocessable()
                 ->assertJsonValidationErrors('context');
         }

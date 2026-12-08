@@ -419,7 +419,6 @@ class LegacyPublicationRehearsalTest extends TestCase
             if ($actor) { \Laravel\Sanctum\Sanctum::actingAs($actor); }
             $allowed = $actor && in_array($actor->id, [$editor->id, $reviewer->id, $this->owner->id], true);
             $this->getJson('/api/publico/publicaciones')->assertOk()->assertJsonPath('meta.total', 0);
-            $this->getJson('/api/articulos')->assertOk()->assertExactJson([]);
             $url = '/api/departamentos/publicaciones/'.$privateId.'/download';
             $this->get($url)->assertStatus($actor?->isAdmin() ? 200 : 404);
             $response = $this->get($url.'?context=management');
@@ -463,9 +462,9 @@ class LegacyPublicationRehearsalTest extends TestCase
         $this->assertTrue(Schema::hasColumn('observatorio_publicaciones', 'visibilidad_legada'));
     }
 
-    public function test_old_detail_and_file_routes_do_not_bypass_department_or_subscriber_restrictions(): void
+    public function test_catalog_and_legacy_file_keep_department_and_subscriber_restrictions(): void
     {
-        $a = $this->article(['visibilidad' => 'suscriptor']);
+        $this->article(['visibilidad' => 'suscriptor']);
         $report = ReporteModel::create(['nombre_indicador' => 'Protected report', 'departamento_id' => $this->department->id,
             'visibilidad' => 'suscriptor', 'ficha_indicador' => '/api/reportes/fichas/old.pdf']);
         Storage::disk('phase2-rehearsal')->put('public/fichas/old.pdf', '%PDF-1.4 old fixture');
@@ -474,20 +473,19 @@ class LegacyPublicationRehearsalTest extends TestCase
             \Illuminate\Support\Facades\Auth::forgetGuards();
             if ($role) { \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(['rol' => $role])); }
             $allowed = in_array($role, ['SUBSCRIBER', 'ADMIN'], true);
-            $this->getJson('/api/articulos/'.$a->id)->assertStatus($allowed ? 200 : 403);
-            $this->getJson('/api/reportes/'.$report->id)->assertStatus($allowed ? 200 : 403);
+            $this->getJson('/api/publico/publicaciones?tipo=REPORTE')->assertOk()
+                ->assertJsonPath('data.0.bloqueado', ! $allowed)
+                ->assertJsonPath('data.0.ficha_indicador', $allowed ? '/api/reportes/fichas/old.pdf' : null);
             $response = $this->get('/api/reportes/fichas/old.pdf')->assertStatus($allowed ? 200 : 403);
             if ($allowed) { $response->assertHeader('Cache-Control', 'no-store, private'); }
             $this->get('/api/reportes/fichas/orphan.pdf')->assertNotFound();
         }
         $this->department->update(['publico' => false]);
-        $this->getJson('/api/articulos/'.$a->id)->assertNotFound();
-        $this->getJson('/api/reportes/'.$report->id)->assertNotFound();
+        $this->getJson('/api/publico/publicaciones')->assertOk()->assertJsonPath('meta.total', 0);
         $this->get('/api/reportes/fichas/old.pdf')->assertNotFound();
         $this->department->update(['publico' => true]);
         $this->department->delete();
-        $this->getJson('/api/articulos/'.$a->id)->assertNotFound();
-        $this->getJson('/api/reportes/'.$report->id)->assertNotFound();
+        $this->getJson('/api/publico/publicaciones')->assertOk()->assertJsonPath('meta.total', 0);
         $this->get('/api/reportes/fichas/old.pdf')->assertNotFound();
         $this->department->restore();
         $report->delete();

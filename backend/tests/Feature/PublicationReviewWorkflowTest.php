@@ -7,6 +7,7 @@ use App\Models\Departamento;
 use App\Models\ObservatorioPublicacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -58,7 +59,7 @@ class PublicationReviewWorkflowTest extends TestCase
             'solo_suscriptores' => true];
     }
 
-    public function test_native_and_compatible_updates_share_stable_decision_dates_and_clear_reopened_decisions(): void
+    public function test_editorial_updates_keep_stable_decision_dates_and_clear_reopened_decisions(): void
     {
         foreach (['ADMIN', 'ADMIN_OBSERVATORIO'] as $role) {
             Sanctum::actingAs($this->actor($role));
@@ -73,18 +74,13 @@ class PublicationReviewWorkflowTest extends TestCase
                     $this->travel(1)->hours();
                     $this->patchJson($path, $this->payload($state, 'Corregir referencias.'))->assertOk();
                     $this->assertSame($date, $p->fresh()->fecha_revision->toIso8601String());
-                    if ($type !== 'LIBRO') {
-                        $legacy = '/api/'.($type === 'ARTICULO' ? 'articulos' : 'reportes').'/'.$p->id;
-                        $this->putJson($legacy, ['fuente' => 'Actualización de metadatos'])->assertOk();
-                        $this->putJson($legacy, ['estado' => $state, 'observacion_revision' => '  Corregir referencias.  '])->assertOk();
-                        $this->assertSame($date, $p->fresh()->fecha_revision->toIso8601String());
-                        $this->putJson($legacy, ['estado' => $state, 'observacion_revision' => 'Completar metodología.'])->assertOk();
-                        $this->assertSame(now()->toIso8601String(), $p->fresh()->fecha_revision->toIso8601String());
-                        $this->assertSame('Completar metodología.', $p->fresh()->observacion_revision);
-                        $this->putJson($legacy, ['estado' => 'BORRADOR'])->assertOk();
-                    } else {
-                        $this->patchJson($path, $this->payload('EN_REVISION'))->assertOk();
-                    }
+                    $this->patchJson($path, [...$this->payload($state, '  Corregir referencias.  '),
+                        'fuente' => 'Actualización de metadatos'])->assertOk();
+                    $this->assertSame($date, $p->fresh()->fecha_revision->toIso8601String());
+                    $this->patchJson($path, $this->payload($state, 'Completar metodología.'))->assertOk();
+                    $this->assertSame(now()->toIso8601String(), $p->fresh()->fecha_revision->toIso8601String());
+                    $this->assertSame('Completar metodología.', $p->fresh()->observacion_revision);
+                    $this->patchJson($path, $this->payload('EN_REVISION'))->assertOk();
                     $this->assertSame('EN_REVISION', $p->fresh()->estado);
                     $this->assertNull($p->fresh()->observacion_revision);
                     $this->assertNull($p->fresh()->fecha_revision);
@@ -94,20 +90,19 @@ class PublicationReviewWorkflowTest extends TestCase
         }
     }
 
-    public function test_legacy_creation_records_the_reason_and_date_and_publishing_clears_them(): void
+    public function test_creation_records_the_reason_and_date_and_publishing_clears_them(): void
     {
         Sanctum::actingAs($this->actor('ADMIN'));
-        foreach (['articulos', 'reportes'] as $source) {
+        foreach (['ARTICULO', 'REPORTE'] as $type) {
             foreach (ObservatorioPublicacion::ESTADOS_CON_OBSERVACION as $state) {
-                $payload = ['departamento_id' => $this->department->id, 'fecha_publicacion' => '2026-10-29',
-                    'titulo' => 'Artículo de ensayo', 'nombre_indicador' => 'Reporte de ensayo',
-                    'link_url' => 'https://app.powerbi.com/view?r=fixture', 'estado' => $state,
-                    'observacion_revision' => '  Motivo de la decisión.  '];
-                $id = $this->postJson('/api/'.$source, $payload)->assertCreated()->json('id');
+                $payload = [...$this->payload($state, '  Motivo de la decisión.  '), 'tipo' => $type,
+                    'archivo' => UploadedFile::fake()->createWithContent('revision.pdf', "%PDF-1.4\nFixture\n%%EOF")];
+                $id = $this->post('/api/departamentos/'.$this->department->id.'/publicaciones', $payload,
+                    ['Accept' => 'application/json'])->assertCreated()->json('data.id');
                 $p = ObservatorioPublicacion::findOrFail($id);
                 $this->assertSame('Motivo de la decisión.', $p->observacion_revision);
                 $this->assertSame(now()->toIso8601String(), $p->fecha_revision->toIso8601String());
-                $this->putJson('/api/'.$source.'/'.$id, ['estado' => 'PUBLICADO'])->assertOk();
+                $this->patchJson('/api/departamentos/publicaciones/'.$id, $this->payload('PUBLICACION'))->assertOk();
                 $this->assertSame('PUBLICACION', $p->fresh()->estado);
                 $this->assertNull($p->fresh()->observacion_revision);
                 $this->assertNull($p->fresh()->fecha_revision);
@@ -117,7 +112,7 @@ class PublicationReviewWorkflowTest extends TestCase
         $this->assertDatabaseCount('reportes', 0);
     }
 
-    public function test_editor_corrections_preserve_a_decision_and_rejection_blocks_both_routes(): void
+    public function test_editor_corrections_preserve_a_decision_and_rejection_blocks_updates(): void
     {
         $manager = $this->actor('ADMIN_OBSERVATORIO');
         foreach (['ARTICULO', 'REPORTE', 'LIBRO'] as $type) {
@@ -126,36 +121,31 @@ class PublicationReviewWorkflowTest extends TestCase
             $this->patchJson($path, $this->payload('ARCHIVADO', 'Motivo original.'))->assertOk();
             $date = $p->fresh()->fecha_revision->toIso8601String();
             Sanctum::actingAs($this->editor); $this->travel(1)->hours();
-            $this->patchJson($path, [...$this->payload('PUBLICACION'), 'titulo' => 'Corregido'])
+            $this->patchJson($path, [...$this->payload('PUBLICACION'), 'titulo' => 'Corregido', 'fuente' => 'Corrección del editor'])
                 ->assertOk()->assertJsonPath('data.estado', 'ARCHIVADO')->assertJsonPath('data.capabilities.can_review', false);
-            if ($type !== 'LIBRO') {
-                $this->putJson('/api/'.($type === 'ARTICULO' ? 'articulos' : 'reportes').'/'.$p->id,
-                    ['fuente' => 'Corrección del editor'])->assertOk();
-            }
             $this->assertSame('Motivo original.', $p->fresh()->observacion_revision);
             $this->assertSame($date, $p->fresh()->fecha_revision->toIso8601String());
             Sanctum::actingAs($manager);
             $this->patchJson($path, $this->payload('RECHAZADO', 'Rechazo definitivo.'))->assertOk();
             Sanctum::actingAs($this->editor);
             $this->patchJson($path, $this->payload('EN_REVISION'))->assertForbidden();
-            if ($type !== 'LIBRO') {
-                $this->putJson('/api/'.($type === 'ARTICULO' ? 'articulos' : 'reportes').'/'.$p->id,
-                    ['fuente' => 'Intento rechazado'])->assertForbidden();
-            }
             $this->assertSame('Rechazo definitivo.', $p->fresh()->observacion_revision);
         }
     }
 
-    public function test_failure_after_a_compatible_review_rolls_back_the_decision_metadata_and_pdf_together(): void
+    public function test_failed_editorial_review_rolls_back_the_decision_metadata_and_pdf_together(): void
     {
         $p = $this->publication(); Sanctum::actingAs($this->actor('ADMIN'));
         $before = $p->fresh()->getAttributes();
-        // Native identity has no old metadata map: this error happens after save inside the transaction.
-        $this->putJson('/api/articulos/'.$p->id, ['estado' => 'ARCHIVADO',
-            'observacion_revision' => 'No publicar todavía.', 'fuente' => 'No debe guardarse',
-            'fecha_recepcion' => '2026-10-29'])->assertUnprocessable();
+        $files = Storage::allFiles();
+        ObservatorioPublicacion::updated(function () { throw new \RuntimeException('Fallo sintético después de guardar.'); });
+        $this->call('PATCH', '/api/departamentos/publicaciones/'.$p->id,
+            [...$this->payload('ARCHIVADO', 'No publicar todavía.'), 'fuente' => 'No debe guardarse'], [],
+            ['archivo' => UploadedFile::fake()->createWithContent('reemplazo.pdf', "%PDF-1.4\nOtro archivo\n%%EOF")],
+            ['HTTP_ACCEPT' => 'application/json'])->assertStatus(500);
         $this->assertSame($before, $p->fresh()->getAttributes());
         Storage::assertExists($p->archivo_pdf);
+        $this->assertSame($files, Storage::allFiles());
         $this->assertDatabaseCount('publication_origins', 0);
     }
 
@@ -191,7 +181,8 @@ class PublicationReviewWorkflowTest extends TestCase
         $p->update(['estado' => 'SUSPENDIDO', 'observacion_revision' => '  Revisar las fuentes.  ', 'fecha_revision' => now()]);
         $date = $p->fresh()->fecha_revision->toIso8601String();
         $this->travel(2)->hours(); Sanctum::actingAs($this->actor('ADMIN'));
-        $this->putJson('/api/articulos/'.$p->id, ['fuente' => 'Fuente corregida'])->assertOk();
+        $this->patchJson('/api/departamentos/publicaciones/'.$p->id,
+            [...$this->payload('SUSPENDIDO', 'Revisar las fuentes.'), 'fuente' => 'Fuente corregida'])->assertOk();
         $this->assertSame('Revisar las fuentes.', $p->fresh()->observacion_revision);
         $this->assertSame($date, $p->fresh()->fecha_revision->toIso8601String());
     }
