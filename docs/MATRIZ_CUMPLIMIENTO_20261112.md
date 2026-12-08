@@ -1,51 +1,18 @@
 # Matriz de evidencia de subsanación
 
-Corte: **12 de noviembre de 2026**, America/Guayaquil. Corresponde a la fase 6 del plan interno (fases 0–6), no a una declaración de recepción de DIIT. Contrasta el PDF original, especialmente sus páginas 5–6, y los dos reportes Markdown. Sustituye como referencia actual a la matriz del 9 de noviembre, que se conserva como antecedente.
-
-Seguimiento del **13 de noviembre**: [contratos de respuesta de NC-09](CONTRATOS_DATASETS_NC09_20261113.md).
-La tabla y las versiones de este documento conservan el corte del día 12; la entrega
-posterior identifica su alcance, pruebas y condiciones de integración por separado.
-
-Seguimiento del **15 de noviembre**: [primer bloque de validaciones A-02](VALIDACIONES_DATASETS_A02_20261115.md).
-A-02 permanece parcial: la extracción comprobada de fuentes/gráficos no representa
-el 100% de FormRequest de la aplicación; el seguimiento incluye el inventario restante.
-
-Segundo bloque del **15 de noviembre**: [validaciones editoriales, Atlas e importación](VALIDACIONES_EDITORIALES_A02_20261115.md).
-Actualiza el inventario pendiente y añade pruebas de autorización, persistencia
-y entradas de proveedor; no cambia los estados del corte histórico de esta matriz.
-
-Tercer bloque del **15 de noviembre**: [cuentas, perfil y gestión de accesos](VALIDACIONES_CUENTAS_A02_20261115.md).
-Extrae las validaciones restantes de esos controladores y comprueba tipos,
-contraseñas, avatares y lotes de permisos. A-02 continúa parcial; no cambia
-el balance de NC ni la aceptación institucional del corte histórico.
-
-Cuarto bloque del **15 de noviembre**: [API conservadas de datos, análisis y publicaciones](VALIDACIONES_LEGADAS_A02_20261115.md).
-Extrae las validaciones inline restantes del alcance API/adaptadores y añade
-límites y regresiones. A-02 sigue parcial hasta cerrar el inventario por ruta;
-la ausencia de llamadas inline no acredita por sí sola 100% FormRequest.
-
-Quinto bloque del **16 de noviembre**: [inventario y entradas previas a validar](VALIDACIONES_ENTRADAS_A02_20261116.md),
-con [150 rutas registradas](INVENTARIO_ENTRADAS_HTTP_A02_20261116.md). Se corrigen
-normalización de login, callback OAuth y contexto de lectura. A-02 sigue parcial:
-se identifican formularios antiguos de observatorios/importación para el siguiente bloque.
-
-Sexto bloque del **17 de noviembre**: [formularios de observatorios e importación](VALIDACIONES_FORMULARIOS_A02_20261117.md).
-Revisa sus cuatro FormRequest, límites, tipos y persistencia; verifica códigos
-duplicados y esquema antes de sustituir metadatos, conserva el renombrado de columnas.
-El estado institucional de A-02 permanece parcial y mantiene el inventario de excepciones.
+**Corte del 8 de diciembre de 2026, hora de Ecuador continental.** Corresponde a la fase 6 del plan interno. Contrasta las 15 no conformidades del PDF original y las observaciones de los dos reportes de auditoría. La [matriz del 9 de noviembre](MATRIZ_SUBSANACION_20261109.md) y el [expediente del 12 de noviembre](EXPEDIENTE_SUBSANACION_20261112.md) conservan los antecedentes.
 
 ## Versión y significado de los estados
 
-- Producción examinada: `pruebas-rediseno`, `6b7f5ea3f35e42f39ac0c8370379d1e3d090a371`.
-- `main`: `f261478681f61bf7b75a5b5936e53ffc3d3df8ac`; mismo árbol de código `966ebd9f5a5b180d80a7f043bdecb61da7eecbf2`. Preparada para la futura adaptación al alojamiento institucional.
-- `deploy-gratis` se conserva en `931b0e8b42807121949a98966113eb1c7d218dd3`. No es la base del examen.
-- Las evidencias funcionales corresponden a esos commits y a las ejecuciones enlazadas en el [expediente](EXPEDIENTE_SUBSANACION_20261112.md). Esta revisión documental no vuelve a ejecutar todas las suites ni hace escrituras en producción.
+- El commit de referencia en este corte es `16e208e` de `pruebas-rediseno`, verificado en Render y Vercel el 8 de diciembre. [Render](https://dashboard.render.com/web/srv-dbdciv3ncjis739nltu0/deploys/dep-dcc8lj67bikc73egfm5g) · [Vercel](https://vercel.com/criiscvzs-projects/observatorio-territorial/EVF2r1aCKwixh46wav1E7LJzrVRw)
+- La rama predeterminada de GitHub es `main` (`c3934bb`). `deploy-gratis` (`931b0e8`) conserva su despliegue separado y queda fuera de la evidencia funcional de este corte.
+- El PR #99 retiró las rutas antiguas de publicaciones. Pasó CI antes y después de integrarse. El ensayo de retiro de tablas y restauración se hizo por separado en copias locales. [PR #99](https://github.com/Criiscvz/Observatorio-Territorial/pull/99) · [CI de `pruebas-rediseno`](https://github.com/Criiscvz/Observatorio-Territorial/actions/runs/48181261150)
 
 **V — evidencia técnica disponible:** el defecto concreto tiene implementación y comprobaciones en el alcance descrito. Es una propuesta para reevaluación, no aceptación de DIIT ni certificación de toda la aplicación.
 
 **P — parcial:** existe avance, pero queda un requisito literal, una ampliación técnica o una decisión institucional sin aceptar. Una justificación del proyecto no es una excepción aprobada por DIIT.
 
-Resultado documental: **7 V y 8 P; ninguna recepción institucional acreditada**. No son porcentajes de cobertura, de seguridad o de avance global. Las severidades se conservan del PDF original, sin recalificarlas como riesgo residual.
+**Resultado documental con 8 V y 7 P.** Las severidades corresponden al PDF original. La recepción institucional requiere la reevaluación de DIIT.
 
 | NC | Severidad original | Tema | Estado |
 |---|---|---|---|
@@ -57,7 +24,7 @@ Resultado documental: **7 V y 8 P; ninguna recepción institucional acreditada**
 | NC-06 | Crítica | CI/CD | V |
 | NC-07 | Alta | Contenedores e IaC | P |
 | NC-08 | Alta | Pruebas de dominio | V |
-| NC-09 | Alta | DTOs y respuestas API | P |
+| NC-09 | Alta | DTOs y respuestas API | V |
 | NC-10 | Alta | Sesión e interceptor | V |
 | NC-11 | Alta | Cabeceras web y SSR | V |
 | NC-12 | Media | Dependencias | P |
@@ -97,11 +64,11 @@ Resultado documental: **7 V y 8 P; ninguna recepción institucional acreditada**
 
 **Exigencia:** consolidar artículos/reportes, eliminar concatenación en RAM y **retirar tablas/modelos redundantes** (PDF p. 6; backend sección 2.8).
 
-**Evidencia:** [adaptadores](ADAPTADORES_PUBLICACIONES_FASE2.md), [bibliotecas SQL paginadas](BIBLIOTECAS_PAGINADAS_FASE2.md), `PublicationLibraryPaginationTest`, `PublicationSourceMigrationTest` y pruebas del puente. La conciliación productiva del 9 de noviembre registró 38 publicaciones nativas, cero filas antiguas y cero mapas de conversión; no existía un lote antiguo que convertir. Las bibliotecas conservan 20 publicaciones por página.
+**Evidencia.** Las [bibliotecas unificadas](BIBLIOTECAS_PAGINADAS_FASE2.md) paginan en SQL. El 6 de diciembre se restauró un respaldo de solo lectura en PostgreSQL 17 aislado. Coincidieron las filas de las 32 tablas y las 25 referencias PDF. La copia contiene 39 publicaciones unificadas, cero filas en `articulos` y `reportes`, y cero alias históricos de ficha. En una restauración del respaldo del 2 de diciembre se renombraron ambas tablas y se cotejaron el catálogo, estadísticas, inventario, permisos y descargas. Los casos de fichas migradas se comprobaron con datos sintéticos.
 
-**Pendiente:** permanecen tablas/modelos y rutas de compatibilidad; no hubo DROP. Que las tablas estén vacías en ese respaldo no demuestra ausencia de consumidores futuros o en otros entornos.
+**Rutas retiradas.** La medición de Render terminó el 8 de diciembre a las 16:46, hora de Ecuador continental, con cero solicitudes reales tras excluir las tres consultas de control. El inventario y CI confirmaron el retiro de las diez operaciones CRUD. Las cuatro lecturas de listas y detalles pasaron de HTTP `200` a `404` en Render y Vercel. El catálogo conservó 17 publicaciones públicas y la descarga de `ART-0007` mantuvo su huella SHA-256. La ruta histórica de fichas conserva pruebas de compatibilidad y permisos con datos sintéticos. [PR #99](https://github.com/Criiscvz/Observatorio-Territorial/pull/99) · [CI del candidato](https://github.com/Criiscvz/Observatorio-Territorial/actions/runs/48179986815)
 
-**Salida:** inventariar consumidores retenidos, conciliar un respaldo reciente, ensayar su retiro y recuperación, revisar migración SQL y retirar por entrega autorizada; o lograr aceptación expresa de la compatibilidad temporal. Proyecto/DBA/DIIT. No se autoriza borrado mediante esta matriz.
+**Pendiente.** Preparar el retiro de tablas y modelos en otra entrega. Conciliar un respaldo vigente del entorno objetivo, repetir el ensayo de las lecturas con ambas tablas renombradas y revisar con el DBA el SQL y el plan de recuperación.
 
 ### NC-05 · P · Negocio y autorización en vistas
 
@@ -109,7 +76,7 @@ Resultado documental: **7 V y 8 P; ninguna recepción institucional acreditada**
 
 **Evidencia:** [cierre editorial de fase 3](CIERRE_TECNICO_FASE3.md), Policies, `PublicationReviewWorkflow`, `PublicationReviewDecision`, capacidades y facades por pantalla; pruebas de acceso cruzado, revocación, rechazados y payloads alterados. El cierre de arquitectura del 12 de noviembre elimina las dos dependencias de presentación pendientes.
 
-**Pendiente:** el alcance completado es editorial. Dataset/Barómetro y otras vistas históricas no están homologados en su totalidad; el rediseño funcional de Barómetro fue aplazado por el responsable. Eso no equivale a una excepción de DIIT.
+**Pendiente.** Completar la revisión de permisos y responsabilidades en las pantallas y API conservadas fuera del alcance editorial. Las bibliotecas de Barómetro ya se integraron con una API pública de lectura y gestión restringida a administradores. Sigue pendiente la homologación de ese alcance y de los módulos conservados. [PR #85](https://github.com/Criiscvz/Observatorio-Territorial/pull/85)
 
 **Salida:** acordar alcance de recepción y completar el inventario restante con casos de uso, contratos y denegaciones en backend. La seguridad de una API conservada debe mantenerse aunque su pantalla se retire.
 
@@ -135,19 +102,13 @@ Resultado documental: **7 V y 8 P; ninguna recepción institucional acreditada**
 
 **Exigencia:** incrementar pruebas de reglas/entidades y gobierno arquitectónico (PDF pp. 5–6; backend sección 2.2).
 
-**Evidencia:** `UnivariableStatsUseCaseTest` verifica reglas de selección sin petición HTTP; suites de revisión, privacidad y conservación; `ArchitectureTest` recorre Domain/Application mediante AST sin excepciones de presentación. Última regresión: 385 casos SQLite con 4.496 aserciones y ocho omisiones de PostgreSQL; subconjunto PostgreSQL de 177 casos y 2.358 aserciones. Ver [calidad](CALIDAD_CI_FASE5.md).
+**Evidencia.** `UnivariableStatsUseCaseTest` verifica reglas de selección sin petición HTTP. Las suites de revisión, privacidad y conservación cubren el dominio editorial. `ArchitectureTest` recorre Domain/Application mediante AST. CI mide cobertura de líneas y exige un mínimo de **64 % en Laravel y 69 % en Angular**. [Calidad y pruebas](CALIDAD_CI_FASE5.md) · [Flujo de CI](../.github/workflows/security.yml)
 
-**Límite / continuidad:** se acredita existencia y regresión de reglas examinadas; no se midió un porcentaje de líneas/ramas ni se certifica cobertura de todas las entidades o APIs. Los subconjuntos se solapan y no se suman. Ampliar medición y alcance según A-03, sin inventar una meta numérica no acordada.
-
-### NC-09 · P · DTOs y respuestas API
+### NC-09 · V · DTOs y respuestas API
 
 **Exigencia:** Resources/DTOs en **CategoriaDatasetController, DatasetFuenteController y GraficoPredeterminadoController**, además de contratos controlados (PDF p. 6; backend sección 2.9).
 
-**Evidencia parcial:** `PublicacionResource` y contratos editoriales explícitos, DTO PDF y adaptador de respuesta. Se evita exponer la ruta privada del descriptor PDF como JSON.
-
-**Pendiente confirmado en el código del corte:** `CategoriaDatasetController` devuelve `$categorias`/`$categoria`; `DatasetFuenteController` devuelve `$fuentes`/`$fuente`; `GraficoPredeterminadoController` devuelve `$graficos`/`$grafico` mediante `response()->json(...)` sin Resource. Las relaciones cargadas también requieren un contrato. Sus permisos mejorados no corrigen esa serialización.
-
-**Salida:** convertir los tres controladores con listas explícitas de campos y contratos de relaciones/paginación; probar ausencia de atributos internos y compatibilidad de consumidores. Prioridad técnica inmediata del proyecto; no requiere esperar el rediseño visual de Barómetro.
+**Evidencia.** Los tres controladores citados devuelven `JsonResource` con listas explícitas de campos. Las regresiones verifican la protección de atributos internos y lecturas privadas, incluidas las relaciones anidadas. La evidencia cubre los controladores señalados en el dictamen. [Contratos y pruebas](CONTRATOS_DATASETS_NC09_20261113.md) · [PR #51](https://github.com/Criiscvz/Observatorio-Territorial/pull/51)
 
 ### NC-10 · V · Sesión e interceptor
 
@@ -169,11 +130,11 @@ Resultado documental: **7 V y 8 P; ninguna recepción institucional acreditada**
 
 **Exigencia:** retirar `install`, resolver parches/gestor de paquetes y mantener dependencias; el PDF también establece vigencia de librerías ≤ seis meses (PDF pp. 1–2 y 5; reportes sección 2.3).
 
-**Evidencia:** npm único, locks, retiro de Bun y `install`; [retiro del análisis gráfico antiguo](RETIRO_ANALISIS_GRAFICO_20261110.md) y [mantenimiento del 11 de noviembre](MANTENIMIENTO_DEPENDENCIAS_20261111.md). Diez propuestas de Dependabot revisadas, con pruebas de la combinación; auditorías npm/Composer sin avisos en las ejecuciones enlazadas. Dependabot está activo.
+**Evidencia.** CI ejecuta auditorías sobre los locks de npm y Composer. Se retiraron Bun, `install` y las librerías del [análisis gráfico antiguo](RETIRO_ANALISIS_GRAFICO_20261110.md). Se integraron actualizaciones de dependencias y parches en los [PR #95](https://github.com/Criiscvz/Observatorio-Territorial/pull/95) y [#97](https://github.com/Criiscvz/Observatorio-Territorial/pull/97).
 
-**Pendiente confirmado:** `fakerphp/faker` v1.24.1 conserva en el lockfile fecha `2024-11-21`. Es una dependencia de desarrollo y no se instala en la imagen de producción sin dev, pero no existe aceptación de DIIT de esa excepción a la vigencia. Las auditorías sin avisos no satisfacen por sí solas el límite de seis meses.
+**Alertas de GitHub.** El 6 de diciembre se activaron las alertas de Dependabot y se verificó la configuración por API. La primera consulta encontró un aviso de severidad baja en desarrollo. La corrección pasó CI y se integró en `pruebas-rediseno`. Dependabot vigila la rama predeterminada `main`. Verificar el cierre del aviso cuando esa rama reciba el parche. Los PR automáticos de seguridad siguen desactivados. CI audita los cambios que se proponen en `pruebas-rediseno`. [PR #101](https://github.com/Criiscvz/Observatorio-Territorial/pull/101) · [Alcance de las alertas de Dependabot](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
 
-**Salida / continuidad:** inventariar vigencia y soporte de dependencias de producción/desarrollo, evaluar actualización o sustitución y obtener tratamiento aceptado por DIIT cuando no haya relevo compatible. No calificar una biblioteca como vulnerable o abandonada solo por su edad. Mantener auditorías y requisitos reales; el instalador heredado que ignora plataforma sigue en A-05. Proyecto/DIIT.
+**Pendiente.** `fakerphp/faker` v1.24.1 conserva fecha `2024-11-21` en el lockfile de desarrollo. Inventariar vigencia y soporte por entorno, evaluar sustituciones y acordar con DIIT las excepciones al criterio de seis meses. El instalador heredado que ignora los requisitos de plataforma se trata en A-05.
 
 ### NC-13 · P · Telemetría
 
@@ -207,28 +168,29 @@ Resultado documental: **7 V y 8 P; ninguna recepción institucional acreditada**
 
 Estas filas evitan perder requisitos que el cuadro de 15 NC resume de forma general. No cambian la severidad original ni amplían una autorización para operaciones destructivas.
 
+El seguimiento de A-02 se conserva en los informes de [datasets](VALIDACIONES_DATASETS_A02_20261115.md), [publicaciones y Atlas](VALIDACIONES_EDITORIALES_A02_20261115.md), [cuentas y permisos](VALIDACIONES_CUENTAS_A02_20261115.md), [API antiguas](VALIDACIONES_LEGADAS_A02_20261115.md), [entradas HTTP](VALIDACIONES_ENTRADAS_A02_20261116.md) y [formularios e importación](VALIDACIONES_FORMULARIOS_A02_20261117.md).
+
 | ID y fuente | Evidencia / situación actual | Tratamiento y responsable |
 |---|---|---|
 | A-01 · Backend secciones 2.1, 2.4; frontend secciones 2.1, 2.4 | Casos de uso y facades editoriales; Domain/Application sin dependencias prohibidas de presentación. Aplicación aún utiliza Laravel/Eloquent; CRUD de datasets conserva validación/mutaciones en controladores. | **Parcial.** Completar inventario de responsabilidades fuera del alcance editorial; no prometer DDD puro. Proyecto; DIIT acuerda alcance. |
-| A-02 · Backend sección 2.7 | Avatares con regex restringida; FormRequests editoriales y URLs http/https. DatasetFuente/Grafico y adaptadores antiguos conservan validación inline. | **Parcial.** Inventariar endpoints, extraer validaciones y probar equivalencia; la exigencia de 100% FormRequest no está satisfecha. Proyecto. |
-| A-03 · Backend sección 2.2; frontend sección 2.2 | CI incluye unitarias, integración PostgreSQL, E2E y reglas AST/ESLint. PHPStan nivel 5 en rutas explícitas; no-explicit-any y no-unused-vars siguen desactivadas. | **Parcial.** Medir cobertura por capa y acordar umbral; ampliar análisis estático y tipos gradualmente. No existe porcentaje acreditado. Proyecto/DIIT. |
+| A-02 · Backend sección 2.7 | Se extrajeron validaciones de los controladores revisados y se ampliaron las regresiones de entradas HTTP e importación. El [inventario por ruta](INVENTARIO_ENTRADAS_HTTP_A02_20261116.md) distingue acciones sin payload, validaciones tardías y contratos de framework. | **Parcial.** Actualizar el inventario con las rutas vigentes y acordar con DIIT qué excepciones admite el criterio de 100 % de `FormRequest`. |
+| A-03 · Backend sección 2.2 y frontend sección 2.2 | CI mide líneas con mínimos de 64 % en Laravel y 69 % en Angular. Incluye pruebas unitarias, PostgreSQL, E2E y controles AST/ESLint. PHPStan tiene alcance explícito. | **Parcial.** Ampliar el análisis estático y aplicar `no-explicit-any` y `no-unused-vars` por módulos. Revisar alcance y metas con DIIT. |
 | A-04 · Backend secciones 2.1, 2.8 | PostgreSQL es fuente relacional; MongoDB conserva documentos de módulos antiguos. Roles/UUID mixtos no se modificaron globalmente. | **Decisión pendiente.** Documentar y acordar motores/propiedad por dato; PostgreSQL único sugerido requiere migración específica si se exige. Tipos distintos de clave no prueban por sí solos un defecto. Proyecto/DBA/DIIT. |
 | A-05 · Backend secciones 2.5, 2.10, 2.14 | Portable comprueba plataforma real, no root y esquema como tarea separada. Dockerfile hospedado conserva --ignore-platform-reqs; su entrypoint aún asegura migraciones aditivas al arrancar y no declara USER final. No ejecuta seeders. | **Parcial.** Homologar runtime y job único; revisar SQL antes de cambios de esquema y probar recuperación. No cambiar Render a ciegas ni ejecutar migraciones por este expediente. Proyecto/operador. |
 | A-06 · Frontend secciones 2.5, 2.10 | API_URL se inyecta en build con guardas; el placeholder falla de forma segura. Producción usa HTTPS y SPA/proxy. Ensayo portable conserva configuración separada. | **Condicionado al host.** Confirmar dominio/proxy/TLS/SPA o SSR, cookies, recursos, Docker e IaC; validar artefacto final. DIIT/proyecto. |
-| A-07 · Frontend sección 2.8 | Las vistas actuales usan catálogo/publicaciones unificados; articulos.service.ts y reportes.service.ts permanecen por compatibilidad. | **Parcial.** Inventariar consumidores y retirar servicios/rutas redundantes junto con NC-04, con regresión. Proyecto. |
-| A-08 · Frontend sección 2.7 | [Política común del 18 de noviembre](POLITICA_CONTRASENAS_A08_20261118.md): mínimo de 15 caracteres, límite de 72 bytes por bcrypt y filtro local acotado; alta/cambio/restablecimiento administrativo comparten contrato. El login conserva credenciales anteriores. | **Parcial.** CI del commit final y responsable de seguridad/DIIT deben validar la política y sus límites frente a la composición propuesta en el reporte. Recuperación por correo pendiente: el usuario confirmó que el envío no funciona; no se desactiva la verificación. Proyecto/operador/DIIT; A-10. |
-| A-09 · Backend sección 2.6; PDF p. 6 | Manual de operación versionado, backup SQL/MongoDB/archivos restaurado y huellas verificadas en aislamiento. Configuración protegida con DPAPI del perfil Windows actual. | **Parcial.** Falta copia/custodia institucional fuera del equipo, cifrado integral acordado, calendario, responsables y RPO/RTO medidos. Operador/DIIT. |
-| A-10 · Calidad/integraciones de ambos reportes | CI usa cuentas/datos sintéticos y dobles de proveedores donde se indica. Producción recibió lecturas, no fixtures de escritura. | **Pendiente de homologación.** Ensayar correo/OAuth/Graph/storage reales con autorización y cuentas adecuadas; también navegadores/dispositivos institucionales. Proyecto/operador/DIIT. |
+| A-07 · Frontend sección 2.8 | Se retiraron los servicios Angular antiguos de `pruebas-rediseno` y su API retiró las rutas CRUD tras cerrar la medición. El consumidor de Barómetro de `main` se adaptó al catálogo unificado. [PR #92](https://github.com/Criiscvz/Observatorio-Territorial/pull/92) · [PR #93](https://github.com/Criiscvz/Observatorio-Territorial/pull/93) · [PR #99](https://github.com/Criiscvz/Observatorio-Territorial/pull/99) | **Parcial.** Verificar por separado los consumidores que conserva `deploy-gratis`. El retiro de tablas se sigue en NC-04. |
+| A-08 · Frontend sección 2.7 | La [política común de contraseñas](POLITICA_CONTRASENAS_A08_20261118.md) se aplica al alta, cambio y restablecimiento administrativo. El inicio de sesión admite las credenciales anteriores. | **Parcial.** Obtener la aceptación de DIIT para la política y sus límites. La recuperación operativa sigue a cargo de administración. El envío por correo depende de A-10. |
+| A-09 · Backend sección 2.6 y PDF p. 6 | El 6 de diciembre se verificó la restauración de PostgreSQL y de los 25 PDF. La copia está cifrada con DPAPI del perfil Windows actual. El ensayo de MongoDB consta en el expediente anterior. | **Parcial.** Acordar custodia institucional fuera del equipo, calendario, responsables y tiempos objetivos de recuperación. Repetir el ensayo conjunto con MongoDB si se mantiene en la topología final. |
+| A-10 · Calidad e integraciones de ambos reportes | Se integró la pausa temporal de verificación por correo y se ocultó Google en el acceso y el registro. CI usa cuentas sintéticas y dobles de proveedores donde se indica. [PR #81](https://github.com/Criiscvz/Observatorio-Territorial/pull/81) · [PR #83](https://github.com/Criiscvz/Observatorio-Territorial/pull/83) | **Pendiente de homologación.** Con el dominio y las credenciales definitivas, validar correo y recuperación, Google si se habilita, SharePoint, almacenamiento y los navegadores institucionales. |
 | A-11 · Backend sección 2.14; frontend sección 2.11 | Snapshot limpio, Vite/Tailwind backend tiene consumidores y build probado; historia sin purgar. [Justificación](SEGURIDAD_NC03_NC15_20261015.md). | **Decisión pendiente.** Acreditar necesidad o retirar scaffolding sin romper recursos; DIIT debe aceptar el tratamiento histórico o exigir operación coordinada. Proyecto/DIIT. |
 | A-12 · Backend/frontend secciones 2.6; PDF p. 6 | GitHub CI y manual disponibles; infraestructura institucional y procedimiento de release específicos todavía no existen. | **Parcial.** Adaptar pipeline/IaC/manual y revisar formalmente la entrega con DIIT. Sin fecha de recepción/acta no se calculan vencimientos institucionales. Proyecto/DIIT. |
 
 ## Orden propuesto para completar la subsanación
 
-1. **NC-09 y A-02:** contratos de los tres controladores citados, campos explícitos, validación y regresión de consumidores conservados. Es un bloque acotado que puede ejecutarse antes de conocer el host.
-2. **A-08 y A-03:** política de contraseñas/recuperación, medición de cobertura y ampliación gradual de calidad, sin afectar accesos existentes.
-3. **NC-03/15 y NC-04/A-07:** acordar por separado el tratamiento histórico y el retiro de compatibilidad. Requieren inventario, respaldo y ensayo; no se ejecutan por estar enumerados aquí.
-4. **DIIT:** confirmar ficha técnica y alcance para NC-07, A-04/A-06; después cerrar runtime/migraciones, telemetría/custodia y pruebas de proveedores.
-5. Actualizar esta matriz con resultados de la misma revisión, integrar por PR con CI y solicitar reevaluación. Ninguna de las ocho P se convierte en V por una aprobación genérica del expediente.
+1. Llevar a `main` el parche ya integrado en `pruebas-rediseno` y verificar que Dependabot cierre el aviso.
+2. Acordar con el responsable del repositorio y DIIT el tratamiento del historial para NC-03/15. Completar el inventario de dependencias y acordar quién revisará las alertas de NC-12.
+3. Revisar permisos, contratos, entradas y regresiones de las API vigentes para NC-05 y A-01 a A-03. Preparar por separado el retiro de tablas con verificación de respaldo y reversión.
+4. Con la ficha técnica de DIIT, homologar el alojamiento, migraciones, integraciones, telemetría y custodia del respaldo. Actualizar la evidencia en la versión presentada y solicitar la reevaluación formal.
 
 ## Fuentes e integridad
 
