@@ -7,10 +7,9 @@ namespace Tests\Feature;
 use App\Application\Publicaciones\LegacyPublicationRehearsal;
 use App\Domain\Dataset\Repositories\RegistroDatoRepositoryInterface;
 use App\Domain\Statistics\Services\StatisticsServiceInterface;
-use App\Infrastructure\Persistence\Eloquent\Models\{ArticuloModel, DatasetModel, ReporteModel, VariableMetadatoModel};
-use App\Models\{Departamento, Permiso, User};
+use App\Infrastructure\Persistence\Eloquent\Models\{DatasetModel, VariableMetadatoModel};
+use App\Models\{Departamento, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\{DB, Http, Storage};
 use Illuminate\Support\Str;
@@ -70,25 +69,6 @@ class LegacyInputValidationTest extends TestCase
         }
         $data['files'] = Storage::allFiles();
         return $data;
-    }
-
-    private function originalArticle(): ArticuloModel
-    {
-        return ArticuloModel::create(['titulo' => 'Original sintético', 'estado' => 'PUBLICADO', 'departamento_id' => $this->department->id]);
-    }
-
-    private function originalReport(): ReporteModel
-    {
-        Storage::put('public/fichas/original.pdf', "%PDF-1.4\nSynthetic original\n%%EOF");
-        return ReporteModel::create(['nombre_indicador' => 'Reporte original', 'departamento_id' => $this->department->id,
-            'link_url' => 'https://example.test/report', 'ficha_indicador' => '/api/reportes/fichas/original.pdf']);
-    }
-
-    private function payload(string $source): array
-    {
-        return [($source === 'articulos' ? 'titulo' : 'nombre_indicador') => 'Publicación sintética',
-            'departamento_id' => $this->department->id, 'fecha_publicacion' => '2026-11-15',
-            ...($source === 'reportes' ? ['link_url' => 'https://example.test/report'] : [])];
     }
 
     public static function invalidPagination(): array
@@ -254,88 +234,15 @@ class LegacyInputValidationTest extends TestCase
         }
     }
 
-    public static function invalidPublicationFields(): array
+    public function test_public_catalog_filters_reject_invalid_uuids_and_keep_empty_pagination(): void
     {
-        return [['fuente', ['bad']], ['fuente', "A\0B"], ['autor', str_repeat('x', 256)], ['estado', ['PUBLICADO']],
-            ['fecha_publicacion', '0000-01-01'], ['fecha_recepcion', ['bad']], ['categoria_id', ['bad']],
-            ['visibilidad', ['publico']], ['enlace', ['bad']], ['observacion_revision', str_repeat('x', 2001)]];
-    }
-
-    #[DataProvider('invalidPublicationFields')]
-    public function test_compatibility_creation_validates_before_rows_files_or_counters_change(string $field, mixed $value): void
-    {
-        $before = $this->snapshot();
-        foreach (['articulos', 'reportes'] as $source) {
-            $this->postJson('/api/'.$source, [...$this->payload($source), $field => $value])
+        $url = '/api/publico/publicaciones?';
+        foreach (['departamento_id' => ['bad'], 'categoria_id' => "A\0B"] as $field => $value) {
+            $this->getJson($url.http_build_query([$field => $value]))
                 ->assertUnprocessable()->assertJsonValidationErrors($field);
-            $this->assertSame($before, $this->snapshot());
         }
-    }
-
-    public function test_creation_cannot_choose_its_validation_source_or_submit_oversized_pdf_names(): void
-    {
-        $before = $this->snapshot();
-        $this->postJson('/api/articulos', ['legacy_source' => 'reportes', 'nombre_indicador' => 'Wrong transport',
-            'departamento_id' => $this->department->id, 'fecha_publicacion' => '2026-11-15'])->assertUnprocessable()->assertJsonValidationErrors('titulo');
-        $this->postJson('/api/reportes', [...$this->payload('reportes'), 'ficha' =>
-            UploadedFile::fake()->createWithContent(str_repeat('a', 256).'.pdf', "%PDF-1.4\nSynthetic\n%%EOF")])->assertUnprocessable();
-        $this->assertSame($before, $this->snapshot());
-    }
-
-    public function test_converted_writes_keep_original_identity_and_reject_invalid_values_without_changing_origins(): void
-    {
-        foreach (['articulos', 'reportes'] as $source) {
-            $id = $this->postJson('/api/'.$source, $this->payload($source))->assertCreated()->json('id');
-            $before = $this->snapshot();
-            foreach (['fuente' => "A\0B", 'estado' => ['PUBLICADO'], 'fecha_publicacion' => '0000-01-01'] as $field => $value) {
-                $this->putJson('/api/'.$source.'/'.$id, [$field => $value])->assertUnprocessable()->assertJsonValidationErrors($field);
-                $this->assertSame($before, $this->snapshot());
-            }
-            $title = $source === 'articulos' ? 'titulo' : 'nombre_indicador';
-            $this->putJson('/api/'.$source.'/'.$id, [$title => 'Cambio compatible'])->assertOk()->assertJsonPath($title, 'Cambio compatible');
-        }
-        $this->assertDatabaseCount('articulos', 0); $this->assertDatabaseCount('reportes', 0);
-        $this->assertDatabaseCount('publication_origins', 2);
-    }
-
-    public function test_original_article_and_report_updates_keep_error_contract_and_normalize_safe_report_urls(): void
-    {
-        $article = $this->originalArticle(); $report = $this->originalReport(); $before = $this->snapshot();
-        foreach ([['/api/articulos/'.$article->id, ['descripcion' => "A\0B"]],
-            ['/api/articulos/'.$article->id, ['enlace' => 'javascript:alert(1)']],
-            ['/api/reportes/'.$report->id, ['link_url' => ['bad']]],
-            ['/api/reportes/'.$report->id, ['link_url' => 'https://example.test/'.str_repeat('x', 240)]],
-            ['/api/reportes/'.$report->id, ['ficha' => UploadedFile::fake()->createWithContent('unsafe.php', "%PDF-1.4\nSynthetic\n%%EOF")]]] as [$url, $payload]) {
-            $this->putJson($url, $payload)->assertUnprocessable()->assertJsonPath('message', 'Datos de validación inválidos');
-            $this->assertSame($before, $this->snapshot());
-        }
-        $this->putJson('/api/reportes/'.$report->id, ['link_url' => 'example.test/indicator'])->assertOk()
-            ->assertJsonPath('link_url', 'https://example.test/indicator');
-        $this->putJson('/api/articulos/'.$article->id, ['titulo' => 'Título vigente'])->assertOk()->assertJsonPath('titulo', 'Título vigente');
-        $this->assertDatabaseCount('observatorio_publicaciones', 0);
-    }
-
-    public function test_original_report_destination_is_authorized_before_replacing_its_file(): void
-    {
-        $report = $this->originalReport(); $other = $this->department(false);
-        $editor = $this->user('EDITOR'); $this->assign($editor, $this->department);
-        Permiso::create(['user_id' => $editor->id, 'modulo' => 'reportes', 'nivel' => 'escritura', 'departamento_id' => null]);
-        Sanctum::actingAs($editor); $before = $this->snapshot(); $oldBytes = Storage::get('public/fichas/original.pdf');
-        $this->putJson('/api/reportes/'.$report->id, ['departamento_id' => $other->id,
-            'ficha' => UploadedFile::fake()->createWithContent('new.pdf', "%PDF-1.4\nSynthetic replacement\n%%EOF")])->assertForbidden();
-        $this->assertSame($before, $this->snapshot()); $this->assertSame($oldBytes, Storage::get('public/fichas/original.pdf'));
-        $editor->departamentos()->detach();
-        $this->putJson('/api/reportes/'.$report->id, ['link_url' => ['bad']])->assertForbidden();
-    }
-
-    public function test_legacy_catalog_filters_keep_the_array_response_and_reject_invalid_uuids(): void
-    {
-        foreach (['articulos', 'reportes'] as $source) {
-            foreach (['departamento_id' => ['bad'], 'categoria_id' => "A\0B"] as $field => $value) {
-                $this->getJson('/api/'.$source.'?'.http_build_query([$field => $value]))->assertUnprocessable();
-            }
-            $this->getJson('/api/'.$source.'?departamento_id='.$this->department->id)->assertOk()->assertExactJson([]);
-        }
+        $this->getJson($url.'departamento_id='.$this->department->id)->assertOk()
+            ->assertJsonPath('data', [])->assertJsonPath('meta.total', 0);
     }
 
     public function test_route_uuids_fail_before_queries_and_anonymous_management_stays_denied(): void

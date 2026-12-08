@@ -91,12 +91,11 @@ class SharePointArticleImportTest extends TestCase
             ->assertJsonPath('totals.imported', 0)
             ->assertJsonPath('totals.duplicates', 1);
 
-        $this->getJson('/api/articulos')
+        $this->getJson('/api/publico/publicaciones?tipo=ARTICULO&departamento_id='.$departamento->id)
             ->assertOk()
-            ->assertJsonFragment([
-                'titulo' => 'Indicadores Barómetro',
-                'sharepoint_url' => null,
-            ]);
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.titulo', 'Indicadores Barómetro')
+            ->assertJsonPath('data.0.sharepoint_url', null);
 
         $this->getJson("/api/departamentos/{$departamento->id}/publicaciones/reportes/sharepoint/browse")
             ->assertOk()

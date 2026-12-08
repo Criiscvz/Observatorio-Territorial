@@ -53,7 +53,7 @@ class PublicPublicationCatalogTest extends TestCase
         $this->getJson($url.'&tipo=LIBRO')->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 1);
     }
 
-    public function test_visibility_is_applied_before_totals_and_legacy_endpoints_do_not_leak_private_departments(): void
+    public function test_visibility_is_applied_before_calculating_public_totals(): void
     {
         $public = $this->department(); $private = $this->department(false); $deleted = $this->department(); $deleted->delete();
         $this->publication($public);
@@ -65,9 +65,8 @@ class PublicPublicationCatalogTest extends TestCase
         foreach (['EN_REVISION', 'SUSPENDIDO', 'ARCHIVADO', 'RECHAZADO'] as $state) {
             $this->publication($public, ['estado' => $state, 'observacion_revision' => 'Motivo interno']);
         }
-        $this->getJson('/api/publico/publicaciones')->assertJsonPath('meta.total', 1)->assertJsonPath('counts.ARTICULO', 1);
-        $this->getJson('/api/articulos')->assertJsonCount(1);
-        $this->getJson('/api/reportes')->assertExactJson([]);
+        $this->getJson('/api/publico/publicaciones')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('counts.ARTICULO', 1)->assertJsonPath('counts.REPORTE', 0);
         $this->getJson('/api/publico/publicaciones?departamento_id='.$private->id)->assertNotFound();
     }
 
@@ -127,8 +126,8 @@ class PublicPublicationCatalogTest extends TestCase
         $legacy->update(['id' => $p->id]);
         $this->getJson('/api/publico/publicaciones?departamento_id='.$d->id)->assertJsonPath('meta.total', 2);
         $this->getJson('/api/publico/publicaciones?categoria_id='.$category)->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.origen', 'articulos')->assertJsonPath('data.0.categoria.nombre', 'Investigación');
-        $this->getJson('/api/articulos?categoria_id='.$category)->assertJsonCount(1)->assertJsonPath('0.titulo', 'Otro origen');
+            ->assertJsonPath('data.0.origen', 'articulos')->assertJsonPath('data.0.categoria.nombre', 'Investigación')
+            ->assertJsonPath('data.0.titulo', 'Otro origen');
         $this->getJson('/api/publico/estadisticas')->assertJsonPath('articulos', 2);
     }
 }

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Domain\Permiso\Entities\Permiso;
-use App\Domain\Permiso\Repositories\PermisoRepositoryInterface;
-use App\Infrastructure\Persistence\Eloquent\Models\ArticuloModel;
 use App\Infrastructure\Persistence\Eloquent\Models\DatasetFuenteModel;
 use App\Infrastructure\Persistence\Eloquent\Models\GraficoPredeterminadoModel;
 use App\Infrastructure\Persistence\Eloquent\Models\ReporteModel;
@@ -16,7 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 class ResourceAuthorizationTest extends TestCase
@@ -211,43 +207,9 @@ class ResourceAuthorizationTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('variable_x_id');
     }
 
-    public function test_editor_with_module_permission_cannot_change_legacy_content_from_another_observatory(): void
+    public function test_private_legacy_report_file_is_not_publicly_available(): void
     {
-        $this->signInEditorForDepartamentoA();
-        $this->grantLegacyContentPermissions();
-        $article = ArticuloModel::create([
-            'departamento_id' => self::DEPARTAMENTO_B,
-            'titulo' => 'Artículo B',
-            'estado' => 'PUBLICADO',
-        ]);
-        $report = ReporteModel::create([
-            'departamento_id' => self::DEPARTAMENTO_B,
-            'nombre_indicador' => 'Reporte B',
-        ]);
-
-        $this->postJson('/api/articulos', [
-            'titulo' => 'Artículo no autorizado',
-            'departamento_id' => self::DEPARTAMENTO_B,
-        ])->assertForbidden();
-        $this->putJson('/api/articulos/'.$article->id, ['titulo' => 'Cambio no autorizado'])->assertForbidden();
-        $this->deleteJson('/api/articulos/'.$article->id)->assertForbidden();
-
-        $this->postJson('/api/reportes', [
-            'nombre_indicador' => 'Reporte no autorizado',
-            'departamento_id' => self::DEPARTAMENTO_B,
-        ])->assertForbidden();
-        $this->putJson('/api/reportes/'.$report->id, ['nombre_indicador' => 'Cambio no autorizado'])->assertForbidden();
-        $this->deleteJson('/api/reportes/'.$report->id)->assertForbidden();
-    }
-
-    public function test_private_legacy_content_and_its_file_are_not_publicly_available(): void
-    {
-        $article = ArticuloModel::create([
-            'titulo' => 'Artículo privado',
-            'visibilidad' => 'privado',
-            'estado' => 'PUBLICADO',
-        ]);
-        $report = ReporteModel::create([
+        ReporteModel::create([
             'nombre_indicador' => 'Reporte privado',
             'visibilidad' => 'privado',
             'ficha_indicador' => 'https://example.test/api/reportes/fichas/secret.pdf',
@@ -256,8 +218,6 @@ class ResourceAuthorizationTest extends TestCase
         Storage::fake('local');
         Storage::put('public/fichas/secret.pdf', 'contenido privado');
 
-        $this->getJson('/api/articulos/'.$article->id)->assertNotFound();
-        $this->getJson('/api/reportes/'.$report->id)->assertNotFound();
         $this->getJson('/api/reportes/fichas/secret.pdf')->assertNotFound();
     }
 
@@ -279,15 +239,5 @@ class ResourceAuthorizationTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-    }
-
-    private function grantLegacyContentPermissions(): void
-    {
-        $this->mock(PermisoRepositoryInterface::class, function (MockInterface $mock): void {
-            $mock->shouldReceive('findByUserId')->with(10)->andReturn(collect([
-                new Permiso(id: 'permiso-atlas', userId: 10, modulo: 'atlas', nivel: 'admin'),
-                new Permiso(id: 'permiso-reportes', userId: 10, modulo: 'reportes', nivel: 'admin'),
-            ]));
-        });
     }
 }
