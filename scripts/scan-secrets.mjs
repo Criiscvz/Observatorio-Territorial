@@ -57,13 +57,13 @@ export const scanDirectory = (directory, options) => runScan(directory, 'dir', [
 export function scanHistory(repository, base, head, options) {
   assert(/^[a-f0-9]{40}$/.test(base) && /^[a-f0-9]{40}$/.test(head), 'Only full commit SHAs are accepted.');
   assert(!/^0{40}$/.test(base), 'A new ref has no bounded history range; review it separately.');
-  return runScan(repository, 'git', [`--log-opts=${base}..${head} --no-ext-diff`], options);
+  return runScan(repository, 'git', [`--log-opts=${base}..${head} --no-ext-diff --no-textconv`], options);
 }
 
 // Explicit operator audit, separate from the bounded range required by PR CI.
 // Includes root commits and every reachable local/remote ref, never arbitrary log options.
 export const scanAllReachableHistory = (repository, options) => runScan(repository, 'git',
-  ['--log-opts=--all --full-history --no-ext-diff'], options);
+  ['--log-opts=--all --full-history --no-ext-diff --no-textconv'], options);
 
 export async function trackedSnapshot(repository) {
   const result = spawnSync('git', ['ls-files', '--stage', '-z'],

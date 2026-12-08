@@ -5,7 +5,7 @@
 ## Versión y significado de los estados
 
 - El commit de referencia en este corte es `16e208e` de `pruebas-rediseno`, verificado en Render y Vercel el 8 de diciembre. [Render](https://dashboard.render.com/web/srv-dbdciv3ncjis739nltu0/deploys/dep-dcc8lj67bikc73egfm5g) · [Vercel](https://vercel.com/criiscvzs-projects/observatorio-territorial/EVF2r1aCKwixh46wav1E7LJzrVRw)
-- La rama predeterminada de GitHub es `main` (`c3934bb`). `deploy-gratis` (`931b0e8`) conserva su despliegue separado y queda fuera de la evidencia funcional de este corte.
+- La rama predeterminada de GitHub es `main` (`3de7d56`). Ese commit incorpora el parche de `minimatch`. `deploy-gratis` (`931b0e8`) conserva su despliegue separado y queda fuera de la evidencia funcional de este corte. [PR #107](https://github.com/Criiscvz/Observatorio-Territorial/pull/107)
 - El PR #99 retiró las rutas antiguas de publicaciones. Pasó CI antes y después de integrarse. El ensayo de retiro de tablas y restauración se hizo por separado en copias locales. [PR #99](https://github.com/Criiscvz/Observatorio-Territorial/pull/99) · [CI de `pruebas-rediseno`](https://github.com/Criiscvz/Observatorio-Territorial/actions/runs/48181261150)
 
 **V — evidencia técnica disponible:** el defecto concreto tiene implementación y comprobaciones en el alcance descrito. Es una propuesta para reevaluación, no aceptación de DIIT ni certificación de toda la aplicación.
@@ -54,11 +54,11 @@
 
 **Exigencia:** retirar secretos del código y **purgarlos del historial Git**, usar configuración protegida y sin valores débiles predeterminados (PDF p. 6; backend sección 2.13).
 
-**Evidencia:** [cierre de fase 1](CIERRE_FASE1_20261029.md); rotación y comparación privada de los candidatos identificados; contraseñas de siete cuentas activas cambiadas por el responsable; Gitleaks sobre archivos actuales y commits nuevos, con pruebas de detección/redacción.
+**Evidencia.** La fase 1 documenta la rotación y comparación privada de los candidatos identificados y el cambio de contraseña de siete cuentas activas. El inventario del 8 de diciembre examinó 451 commits alcanzables desde 34 ramas y comprobó los archivos vigentes de las tres ramas alojadas con Gitleaks. Las coincidencias históricas se conservan como metadatos privados para clasificación. [Cierre de fase 1](CIERRE_FASE1_20261029.md) · [Inventario y ensayo de historial](ENSAYO_HISTORIAL_NC03_NC15_20261208.md)
 
 **Pendiente:** el historial compartido conserva ejemplos identificados; no hubo purga. Tampoco se certifican reflogs, objetos inalcanzables, forks o clones ajenos. El cierre técnico acotado de fase 1 no satisface por sí solo la purga literal del PDF.
 
-**Salida:** proyecto prepara inventario saneado y ensayo de reescritura; responsable del repositorio y DIIT acuerdan purga coordinada o aceptan explícitamente una alternativa. No ejecutar force-push ni reescribir ramas alojadas como limpieza rutinaria. Rotación y custodia siguen siendo necesarias aun con purga.
+**Salida.** Conciliar las coincidencias históricas pendientes con la evidencia de rotación y presentar a DIIT el ensayo y las alternativas. Una reescritura de las ramas alojadas requiere un alcance aprobado, respaldo y coordinación con sus responsables. La rotación y la custodia siguen siendo necesarias si se aprueba una purga.
 
 ### NC-04 · P · Publicaciones paralelas
 
@@ -132,7 +132,7 @@
 
 **Evidencia.** CI ejecuta auditorías sobre los locks de npm y Composer. Se retiraron Bun, `install` y las librerías del [análisis gráfico antiguo](RETIRO_ANALISIS_GRAFICO_20261110.md). Se integraron actualizaciones de dependencias y parches en los [PR #95](https://github.com/Criiscvz/Observatorio-Territorial/pull/95) y [#97](https://github.com/Criiscvz/Observatorio-Territorial/pull/97).
 
-**Alertas de GitHub.** El 6 de diciembre se activaron las alertas de Dependabot y se verificó la configuración por API. La primera consulta encontró un aviso de severidad baja en desarrollo. La corrección pasó CI y se integró en `pruebas-rediseno`. Dependabot vigila la rama predeterminada `main`. Verificar el cierre del aviso cuando esa rama reciba el parche. Los PR automáticos de seguridad siguen desactivados. CI audita los cambios que se proponen en `pruebas-rediseno`. [PR #101](https://github.com/Criiscvz/Observatorio-Territorial/pull/101) · [Alcance de las alertas de Dependabot](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts)
+**Alertas de GitHub.** El parche de `minimatch` a `11.0.10` pasó CI en `pruebas-rediseno` y `main`, incluida la ejecución posterior a la integración en `main`. El 8 de diciembre a las 18:27, hora de Ecuador continental, Dependabot marcó la alerta #1 como corregida. La consulta posterior devolvió cero alertas abiertas para la rama predeterminada. CI audita por separado los cambios propuestos en `pruebas-rediseno`. [PR #101](https://github.com/Criiscvz/Observatorio-Territorial/pull/101) · [PR #107](https://github.com/Criiscvz/Observatorio-Territorial/pull/107) · [CI de `main`](https://github.com/Criiscvz/Observatorio-Territorial/actions/runs/48186908518) · [Alerta #1](https://github.com/Criiscvz/Observatorio-Territorial/security/dependabot/1)
 
 **Pendiente.** `fakerphp/faker` v1.24.1 conserva fecha `2024-11-21` en el lockfile de desarrollo. Inventariar vigencia y soporte por entorno, evaluar sustituciones y acordar con DIIT las excepciones al criterio de seis meses. El instalador heredado que ignora los requisitos de plataforma se trata en A-05.
 
@@ -158,7 +158,7 @@
 
 **Exigencia:** retirar binarios, volcados, logs y metadatos de IDE; los reportes también solicitan limpieza histórica (PDF pp. 5–6; backend sección 2.14; frontend sección 2.11).
 
-**Evidencia:** el índice actual no contiene composer.phar, logs, archivos .bak, helpers/volcados enumerados ni Bun. `test-repository-hygiene.mjs` y pruebas de contextos Docker rechazan secretos/evidencia privada y conservan los archivos necesarios.
+**Evidencia.** El índice actual excluye `composer.phar`, logs, archivos `.bak`, helpers y volcados revisados y Bun. Las pruebas de higiene y contextos Docker protegen contra su reincorporación. En el ensayo local se retiraron cinco artefactos del historial. Las 34 ramas conservaron los mismos archivos y se recuperaron sus referencias originales desde el respaldo. [Inventario y ensayo de historial](ENSAYO_HISTORIAL_NC03_NC15_20261208.md)
 
 **Pendiente:** retirar del índice no elimina versiones históricas. No hubo purga histórica; coordinar con NC-03. Los manifiestos Vite/Tailwind del backend se conservan por consumidores declarados, no son basura demostrada por su nombre.
 
@@ -187,8 +187,8 @@ El seguimiento de A-02 se conserva en los informes de [datasets](VALIDACIONES_DA
 
 ## Orden propuesto para completar la subsanación
 
-1. Llevar a `main` el parche ya integrado en `pruebas-rediseno` y verificar que Dependabot cierre el aviso.
-2. Acordar con el responsable del repositorio y DIIT el tratamiento del historial para NC-03/15. Completar el inventario de dependencias y acordar quién revisará las alertas de NC-12.
+1. Conciliar la evidencia privada de NC-03/15 y presentar a DIIT la decisión entre conservar el historial con controles documentados o coordinar una purga acotada.
+2. Completar el inventario de vigencia y soporte de NC-12 y acordar quién revisará las alertas. El parche de `minimatch` y el cierre de su alerta ya constan en la evidencia.
 3. Revisar permisos, contratos, entradas y regresiones de las API vigentes para NC-05 y A-01 a A-03. Preparar por separado el retiro de tablas con verificación de respaldo y reversión.
 4. Con la ficha técnica de DIIT, homologar el alojamiento, migraciones, integraciones, telemetría y custodia del respaldo. Actualizar la evidencia en la versión presentada y solicitar la reevaluación formal.
 

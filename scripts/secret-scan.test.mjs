@@ -103,8 +103,9 @@ test('the tracked snapshot excludes an untracked environment file and private ou
   });
 });
 
-test('a canary committed and then removed is still detected in the new commit range', async () => {
-  await fixture({ 'source.txt': 'clean source\n' }, async directory => {
+test('history scans detect a removed canary even when a text converter is unavailable', async () => {
+  await fixture({ 'source.txt': 'clean source\n',
+    '.gitattributes': 'source.txt diff=synthetic-document\n' }, async directory => {
     const git = args => {
       const result = spawnSync('git', ['-c', 'user.name=CI Fixture', '-c', 'user.email=ci@example.test', ...args],
         { cwd: directory, encoding: 'utf8' });
@@ -112,7 +113,8 @@ test('a canary committed and then removed is still detected in the new commit ra
       return result.stdout.trim();
     };
     git(['init', '--quiet']);
-    git(['add', '--', 'source.txt']);
+    git(['config', 'diff.synthetic-document.textconv', 'observatorio-textconv-fixture-not-installed']);
+    git(['add', '--', 'source.txt', '.gitattributes']);
     git(['commit', '--quiet', '-m', 'clean fixture']);
     const base = git(['rev-parse', 'HEAD']);
     const canary = fakeGithubToken();
@@ -122,9 +124,13 @@ test('a canary committed and then removed is still detected in the new commit ra
     git(['commit', '--quiet', '-am', 'remove synthetic canary']);
     const head = git(['rev-parse', 'HEAD']);
     assert.deepEqual(await scanDirectory(directory), []);
-    const findings = await scanHistory(directory, base, head);
-    assert(findings.some(item => item.rule === 'github-pat' && /^[a-f0-9]{40}$/.test(item.commit)));
-    assert(!JSON.stringify(findings).includes(canary));
+    for (const findings of [
+      await scanHistory(directory, base, head),
+      await scanAllReachableHistory(directory),
+    ]) {
+      assert(findings.some(item => item.rule === 'github-pat' && /^[a-f0-9]{40}$/.test(item.commit)));
+      assert(!JSON.stringify(findings).includes(canary));
+    }
   });
 });
 
