@@ -10,7 +10,8 @@ Route::get('/publico/barometro/{seccion}/publicaciones', [BarometroPublicacionCo
 Route::prefix('admin/barometro')->middleware(['auth:sanctum', 'role:ADMIN'])->group(function () {
     Route::get('/secciones', [BarometroPublicacionController::class, 'counts']);
     Route::get('/{seccion}/publicaciones', [BarometroPublicacionController::class, 'index'])
-        ->whereIn('seccion', BarometroPublicacion::SECTIONS);
+        ->whereIn('seccion', BarometroPublicacion::SECTIONS)
+        ->name('barometro.admin.publicaciones.index');
     Route::post('/{seccion}/publicaciones', [BarometroPublicacionController::class, 'store'])
         ->whereIn('seccion', BarometroPublicacion::SECTIONS);
     Route::patch('/{seccion}/publicaciones/{publicacion}', [BarometroPublicacionController::class, 'update'])

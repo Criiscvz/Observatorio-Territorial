@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BarometroPublicacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -38,16 +39,60 @@ class BarometroLibraryTest extends TestCase
         $this->getJson($public.'?estado=ARCHIVADO')->assertOk()->assertJsonCount(0, 'data');
     }
 
-    public function test_only_admins_can_manage_library_entries_and_only_public_power_bi_links_are_accepted(): void
+    public function test_all_administrative_routes_require_an_active_global_admin(): void
     {
         $path = self::ADMIN.'/barometro/publicaciones';
-        $admin = User::factory()->create(['rol' => 'ADMIN']);
-        $this->postJson($path, $this->publication())->assertUnauthorized();
-        Sanctum::actingAs(User::factory()->create(['rol' => 'EDITOR']));
-        $this->getJson($path)->assertForbidden();
-        $this->postJson($path, $this->publication())->assertForbidden();
+        $publication = $this->createPublication('barometro', 'EN_REVISION');
+        $operations = [
+            ['GET', self::ADMIN.'/secciones', []],
+            ['GET', $path, []],
+            ['POST', $path, $this->publication()],
+            ['PATCH', $path.'/'.$publication->id, $this->publication(['estado' => 'PUBLICACION'])],
+        ];
 
-        Sanctum::actingAs($admin);
+        foreach ($operations as [$method, $url, $body]) {
+            $this->json($method, $url, $body)->assertUnauthorized();
+        }
+
+        foreach (['ADMIN_OBSERVATORIO', 'EDITOR', 'USER', 'SUBSCRIBER'] as $role) {
+            Sanctum::actingAs(User::factory()->create(['rol' => $role]));
+            foreach ($operations as [$method, $url, $body]) {
+                $this->json($method, $url, $body)->assertForbidden();
+            }
+        }
+
+        Sanctum::actingAs(User::factory()->create(['rol' => 'ADMIN', 'is_active' => false]));
+        foreach ($operations as [$method, $url, $body]) {
+            $this->json($method, $url, $body)->assertUnauthorized();
+        }
+
+        $this->assertDatabaseCount('barometro_publicaciones', 1);
+        $this->assertDatabaseHas('barometro_publicaciones', ['id' => $publication->id, 'estado' => 'EN_REVISION']);
+    }
+
+    public function test_guests_only_see_published_reports_in_the_requested_section(): void
+    {
+        $published = $this->createPublication('investigacion', 'PUBLICACION');
+        $this->createPublication('investigacion', 'EN_REVISION');
+        $this->createPublication('investigacion', 'ARCHIVADO');
+        $this->createPublication('vinculacion', 'PUBLICACION');
+        $path = self::PUBLIC.'/investigacion/publicaciones';
+
+        $this->getJson($path.'?estado=ARCHIVADO')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $published->id);
+        $this->getJson($path.'?page=0')->assertUnprocessable()->assertJsonValidationErrors('page');
+
+        Sanctum::actingAs(User::factory()->create(['rol' => 'ADMIN']));
+        $this->getJson(self::ADMIN.'/investigacion/publicaciones?estado=ARCHIVADO')
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.estado', 'ARCHIVADO');
+        $this->getJson(self::ADMIN.'/investigacion/publicaciones?estado=DESCONOCIDO')
+            ->assertUnprocessable()->assertJsonValidationErrors('estado');
+    }
+
+    public function test_only_public_power_bi_links_are_accepted(): void
+    {
+        $path = self::ADMIN.'/barometro/publicaciones';
+        Sanctum::actingAs(User::factory()->create(['rol' => 'ADMIN']));
         foreach (['https://example.test/view?r=x', 'https://app.powerbi.com.example.test/view?r=x',
             'https://app.powerbi.com/reportEmbed?reportId=x', 'https://app.powerbi.com/view?r=&r=x'] as $link) {
             $this->postJson($path, $this->publication(['link_url' => $link]))
@@ -57,6 +102,15 @@ class BarometroLibraryTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('archivo');
         $this->postJson(self::ADMIN.'/otra/publicaciones', $this->publication())->assertNotFound();
         $this->assertDatabaseCount('barometro_publicaciones', 0);
+    }
+
+    private function createPublication(string $section, string $state): BarometroPublicacion
+    {
+        $publication = new BarometroPublicacion($this->publication(['estado' => $state]));
+        $publication->seccion = $section;
+        $publication->save();
+
+        return $publication;
     }
 
     private function publication(array $fields = []): array

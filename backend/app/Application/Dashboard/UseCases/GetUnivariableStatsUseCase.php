@@ -39,7 +39,7 @@ class GetUnivariableStatsUseCase
         }
 
         $departamento = $this->departamentoRepository->findById($dataset->departamentoId);
-        $hasAccess = $departamento?->publico ||
+        $hasAccess = ($dataset->isCompletado() && $departamento?->publico) ||
             $this->departamentoRepository->existsForUser($dataset->departamentoId, $dto->userId);
 
         if (!$hasAccess) {

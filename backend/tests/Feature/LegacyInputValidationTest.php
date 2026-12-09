@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Publicaciones\LegacyPublicationRehearsal;
+use App\Domain\Dataset\Repositories\DatasetRepositoryInterface;
 use App\Domain\Dataset\Repositories\RegistroDatoRepositoryInterface;
 use App\Domain\Statistics\Services\StatisticsServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\{DatasetModel, VariableMetadatoModel};
@@ -163,6 +164,53 @@ class LegacyInputValidationTest extends TestCase
         $editor->departamentos()->detach(); $before = $this->snapshot();
         $this->putJson('/api/stats/datasets/'.$this->dataset->id.'/stopwords', ['stopwords' => ['other']])->assertForbidden();
         $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_dataset_read_scope_follows_publication_status_and_current_observatory_assignment(): void
+    {
+        $id = $this->dataset->id;
+        $repository = $this->app->make(DatasetRepositoryInterface::class);
+        $this->assertNotNull($repository->findPublicById($id));
+        $this->dataset->update(['estado' => 'PENDIENTE']);
+        $this->assertNull($repository->findPublicById($id));
+
+        $this->getJson('/api/datasets/'.$id)->assertOk();
+        $this->getJson('/api/stats/datasets/'.$id.'/stopwords')->assertOk();
+
+        $reader = $this->user('USER');
+        Sanctum::actingAs($reader);
+        $this->getJson('/api/datasets/'.$id)->assertForbidden();
+        $this->getJson('/api/datasets/'.$id.'/data')->assertForbidden();
+        $this->getJson('/api/stats/datasets/'.$id.'/stopwords')->assertForbidden();
+
+        $reader->departamentos()->attach($this->department->id, [
+            'id' => (string) Str::uuid(),
+            'rol' => 'LECTOR',
+        ]);
+        $this->getJson('/api/datasets/'.$id)->assertOk();
+        $this->getJson('/api/stats/datasets/'.$id.'/stopwords')->assertOk();
+        $reader->departamentos()->detach($this->department->id);
+
+        $this->dataset->update(['estado' => 'COMPLETADO']);
+        $this->getJson('/api/datasets/'.$id)->assertOk();
+        $this->department->update(['publico' => false]);
+        $this->assertNull($repository->findPublicById($id));
+        $this->getJson('/api/datasets/'.$id)->assertForbidden();
+    }
+
+    public function test_statistics_stay_within_the_published_or_assigned_dataset_scope(): void
+    {
+        $this->dataset->update(['estado' => 'PENDIENTE']);
+        $this->variable->update(['tipo_dato' => 'TEXTO']);
+        Sanctum::actingAs($this->user('USER'));
+
+        $body = ['dataset_id' => $this->dataset->id, 'variable_id' => $this->variable->id,
+            'variable_x_id' => $this->variable->id, 'variable_y_id' => $this->variable->id];
+
+        foreach (['univariable', 'bivariable', 'text-analysis'] as $action) {
+            $this->postJson('/api/stats/'.$action, $body)->assertForbidden();
+            $this->postJson('/api/publico/stats/'.$action, $body)->assertNotFound();
+        }
     }
 
     public static function invalidFilters(): array

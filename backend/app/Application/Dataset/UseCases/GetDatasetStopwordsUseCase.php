@@ -25,13 +25,12 @@ class GetDatasetStopwordsUseCase
             throw new HttpException(Response::HTTP_NOT_FOUND, 'Dataset no encontrado');
         }
 
-        // Verify access
-        $hasAccess = $this->departamentoRepository->existsForUser($dataset->departamentoId, $userId);
+        $departamento = $this->departamentoRepository->findById($dataset->departamentoId);
+        $hasAccess = ($dataset->isCompletado() && $departamento?->publico) ||
+            $this->departamentoRepository->existsForUser($dataset->departamentoId, $userId);
+
         if (!$hasAccess) {
-            $departamento = $this->departamentoRepository->findById($dataset->departamentoId);
-            if (!$departamento?->publico) {
-                throw new HttpException(Response::HTTP_FORBIDDEN, 'No tienes acceso a este dataset');
-            }
+            throw new HttpException(Response::HTTP_FORBIDDEN, 'No tienes acceso a este dataset');
         }
 
         $currentOpciones = DB::table('datasets')
