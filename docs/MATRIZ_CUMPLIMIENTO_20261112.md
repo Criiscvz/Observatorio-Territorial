@@ -58,7 +58,7 @@
 
 **Pendiente:** el historial compartido conserva ejemplos identificados; no hubo purga. Tampoco se certifican reflogs, objetos inalcanzables, forks o clones ajenos. El cierre técnico acotado de fase 1 no satisface por sí solo la purga literal del PDF.
 
-**Salida.** Conciliar las coincidencias históricas pendientes con la evidencia de rotación y presentar a DIIT el ensayo y las alternativas. Una reescritura de las ramas alojadas requiere un alcance aprobado, respaldo y coordinación con sus responsables. La rotación y la custodia siguen siendo necesarias si se aprueba una purga.
+**Conciliación y salida.** El 9 de diciembre se vinculó el inventario con la evidencia de rotación de la fase 1 y se identificó el valor repetido de Gitleaks como una clave de la inicialización HTTP retirada. Queda presentar a DIIT el informe y las alternativas. Una reescritura de las ramas alojadas requiere un alcance aprobado, respaldo y coordinación con sus responsables. [Inventario y ensayo de historial](ENSAYO_HISTORIAL_NC03_NC15_20261208.md)
 
 ### NC-04 · P · Publicaciones paralelas
 
@@ -187,7 +187,7 @@ El seguimiento de A-02 se conserva en los informes de [datasets](VALIDACIONES_DA
 
 ## Orden propuesto para completar la subsanación
 
-1. Conciliar la evidencia privada de NC-03/15 y presentar a DIIT la decisión entre conservar el historial con controles documentados o coordinar una purga acotada.
+1. Presentar la conciliación de NC-03/15 a DIIT y obtener su decisión sobre conservar el historial con controles documentados o coordinar una purga acotada.
 2. Completar el inventario de vigencia y soporte de NC-12 y acordar quién revisará las alertas. El parche de `minimatch` y el cierre de su alerta ya constan en la evidencia.
 3. Revisar permisos, contratos, entradas y regresiones de las API vigentes para NC-05 y A-01 a A-03. Preparar por separado el retiro de tablas con verificación de respaldo y reversión.
 4. Con la ficha técnica de DIIT, homologar el alojamiento, migraciones, integraciones, telemetría y custodia del respaldo. Actualizar la evidencia en la versión presentada y solicitar la reevaluación formal.
