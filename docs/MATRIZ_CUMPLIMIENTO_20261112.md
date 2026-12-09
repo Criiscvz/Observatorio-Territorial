@@ -76,9 +76,9 @@
 
 **Evidencia:** [cierre editorial de fase 3](CIERRE_TECNICO_FASE3.md), Policies, `PublicationReviewWorkflow`, `PublicationReviewDecision`, capacidades y facades por pantalla; pruebas de acceso cruzado, revocación, rechazados y payloads alterados. El cierre de arquitectura del 12 de noviembre elimina las dos dependencias de presentación pendientes.
 
-**Pendiente.** Completar la revisión de permisos y responsabilidades en las pantallas y API conservadas fuera del alcance editorial. Las bibliotecas de Barómetro ya se integraron con una API pública de lectura y gestión restringida a administradores. Sigue pendiente la homologación de ese alcance y de los módulos conservados. [PR #85](https://github.com/Criiscvz/Observatorio-Territorial/pull/85)
+**API conservadas.** La matriz del 9 de diciembre documenta las cinco rutas de Barómetro y la autorización de Atlas, datasets, estadísticas y accesos delegados. Las pruebas cubren la administración de Barómetro por rol y estado de cuenta. Las lecturas directas de datasets y estadísticas aplican el mismo criterio de publicación que el catálogo. [Permisos de Barómetro y API conservadas](PERMISOS_API_NC05_20261209.md)
 
-**Salida:** acordar alcance de recepción y completar el inventario restante con casos de uso, contratos y denegaciones en backend. La seguridad de una API conservada debe mantenerse aunque su pantalla se retire.
+**Pendiente.** Homologar con DIIT las responsabilidades del frontend y completar los contratos y regresiones de los módulos conservados que exceden la matriz de permisos.
 
 ### NC-06 · V · CI/CD
 

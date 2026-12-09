@@ -8,6 +8,8 @@ estáticas para llegar a Laravel, incluidos los avatares. El ensayo sintético
 verifica seis rutas API y tres controles de estáticos/denegación. La tabla no
 acredita por sí sola la configuración completa del servidor o de sus ubicaciones storage.
 
+El corte del 9 de diciembre registra los filtros de lectura, los formularios de escritura y el control de acceso de las cinco rutas de Barómetro. [Permisos de Barómetro y API conservadas](PERMISOS_API_NC05_20261209.md)
+
 ## Recuento
 
 - Sin payload propio; identidad/ruta/autorización: 62.

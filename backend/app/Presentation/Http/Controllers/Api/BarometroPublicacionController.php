@@ -4,15 +4,13 @@ namespace App\Presentation\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\BarometroPublicacion;
+use App\Presentation\Http\Requests\Barometro\BarometroPublicacionFiltersRequest;
 use App\Presentation\Http\Requests\Barometro\SaveBarometroPublicacionRequest;
-use App\Presentation\Http\Requests\Publicacion\PublicationInputRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class BarometroPublicacionController extends Controller
 {
@@ -24,19 +22,14 @@ class BarometroPublicacionController extends Controller
         return response()->json(['data' => (object) $counts->all()]);
     }
 
-    public function publicIndex(Request $request, string $seccion): AnonymousResourceCollection
+    public function publicIndex(BarometroPublicacionFiltersRequest $request, string $seccion): AnonymousResourceCollection
     {
-        $filters = $request->validate(PublicationInputRules::pagination() + ['q' => PublicationInputRules::text(200)]);
-
-        return $this->page($seccion, $filters['q'] ?? '', 'PUBLICACION');
+        return $this->page($seccion, $request->validated('q') ?? '', 'PUBLICACION');
     }
 
-    public function index(Request $request, string $seccion): AnonymousResourceCollection
+    public function index(BarometroPublicacionFiltersRequest $request, string $seccion): AnonymousResourceCollection
     {
-        $filters = $request->validate(PublicationInputRules::pagination() + [
-            'q' => PublicationInputRules::text(200),
-            'estado' => ['nullable', Rule::in(BarometroPublicacion::STATES)],
-        ]);
+        $filters = $request->validated();
 
         return $this->page($seccion, $filters['q'] ?? '', $filters['estado'] ?? null);
     }

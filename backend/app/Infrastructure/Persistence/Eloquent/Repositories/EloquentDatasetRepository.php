@@ -32,6 +32,7 @@ class EloquentDatasetRepository implements DatasetRepositoryInterface
     {
         $model = $this->model
             ->with('variablesMetadatos')
+            ->completados()
             ->whereHas('departamento', fn($q) => $q->where('publico', true))
             ->find($id);
 
