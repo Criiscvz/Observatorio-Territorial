@@ -77,6 +77,11 @@ class LegacyPublicationRehearsal
         }
     }
 
+    public function sourceTablesRetained(): bool
+    {
+        return Schema::hasTable('articulos') && Schema::hasTable('reportes');
+    }
+
     public static function fingerprint(array $row): string
     {
         ksort($row);
@@ -124,7 +129,7 @@ class LegacyPublicationRehearsal
             }
         }
         return ['batch_id' => $manifest['batch_id'], 'ready' => ! in_array('blocked', array_column($rows, 'status'), true),
-            'rows' => $rows, 'source_tables_retained' => true];
+            'rows' => $rows, 'source_tables_retained' => $this->sourceTablesRetained()];
     }
 
     public function apply(array $manifest): array
@@ -133,10 +138,11 @@ class LegacyPublicationRehearsal
         $manifest = $this->validateManifest($manifest);
         if (! Schema::hasTable(self::TABLE)) { throw new LegacyRehearsalBlocked('Run prepare on the disposable database first.'); }
         $preview = $this->preview($manifest);
-        if (! $preview['ready']) { throw new LegacyRehearsalBlocked('Manifest has unresolved blockers; no changes applied.'); }
+        if (! $preview['ready']) { throw new LegacyRehearsalBlocked('Run preview to review blockers before applying this manifest.'); }
         $createdFiles = [];
+        $sourceTablesRetained = $preview['source_tables_retained'];
         try {
-            return DB::transaction(function () use ($manifest, &$createdFiles): array {
+            return DB::transaction(function () use ($manifest, &$createdFiles, $sourceTablesRetained): array {
                 $this->lockRehearsal();
                 $imported = 0; $unchanged = 0;
                 // Stable locking order for concurrent batches.
@@ -189,7 +195,7 @@ class LegacyPublicationRehearsal
                     ]);
                     $imported++;
                 }
-                return ['imported' => $imported, 'unchanged' => $unchanged, 'source_tables_retained' => true];
+                return ['imported' => $imported, 'unchanged' => $unchanged, 'source_tables_retained' => $sourceTablesRetained];
             });
         } catch (Throwable $e) {
             foreach ($createdFiles as $path) { Storage::disk('phase2-rehearsal')->delete($path); }
@@ -201,6 +207,7 @@ class LegacyPublicationRehearsal
     {
         $this->assertDisposable();
         if (! Str::isUuid($batchId)) { throw new LegacyRehearsalBlocked('A valid batch UUID is required.'); }
+        $sourceTablesRetained = $this->sourceTablesRetained();
         $files = DB::transaction(function () use ($batchId): array {
             $this->lockRehearsal();
             $receipts = DB::table(self::TABLE)->where('batch_id', $batchId)->orderBy('source_table')->orderBy('source_id')->lockForUpdate()->get();
@@ -224,7 +231,7 @@ class LegacyPublicationRehearsal
         });
         $clean = true;
         foreach ($files['files'] as $path) { $clean = Storage::disk('phase2-rehearsal')->delete($path) && $clean; }
-        return ['removed' => $files['removed'], 'copied_files_removed' => $clean, 'source_tables_retained' => true];
+        return ['removed' => $files['removed'], 'copied_files_removed' => $clean, 'source_tables_retained' => $sourceTablesRetained];
     }
 
     private function validateManifest(array $manifest): array
@@ -271,6 +278,9 @@ class LegacyPublicationRehearsal
 
     private function source(array $decision, bool $lock = false): array
     {
+        if (! Schema::hasTable($decision['source'])) {
+            throw new LegacyRehearsalBlocked('Restore the missing legacy source table in the disposable database before retrying.');
+        }
         $query = DB::table($decision['source'])->where('id', $decision['id']);
         $row = ($lock ? $query->lockForUpdate() : $query)->first();
         if (! $row || self::fingerprint((array) $row) !== $decision['source_sha256']) { throw new LegacyRehearsalBlocked('Source missing or changed after planning.'); }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\Models\ReporteModel;
 use App\Presentation\Http\Responses\PublicationPdfResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use App\Presentation\Http\Requests\Publicacion\PublicationReadRequest;
 use OpenApi\Attributes as OA;
@@ -44,7 +45,7 @@ class ReporteController extends Controller
         }
         $path = 'public/fichas/' . $filename;
 
-        if (!Storage::exists($path)) {
+        if (!Schema::hasTable('reportes') || !Storage::exists($path)) {
             return response()->json(['message' => 'Ficha no encontrada'], 404)
                 ->header('Access-Control-Allow-Origin', '*')
                 ->header('Cross-Origin-Resource-Policy', 'cross-origin');

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Application\Publicaciones\LegacyPublicationRehearsal;
+use App\Application\Publicaciones\LegacyRehearsalBlocked;
 use App\Application\Publicaciones\PublicPublicationCatalog;
 use App\Application\Publicaciones\RehearsalPublicationCatalog;
 use App\Infrastructure\Persistence\Eloquent\Models\ArticuloModel;
@@ -11,6 +12,7 @@ use App\Models\Departamento;
 use App\Models\ObservatorioPublicacion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -121,6 +123,70 @@ class LegacyPublicationRehearsalTest extends TestCase
         Storage::disk('phase2-rehearsal')->assertMissing($target->archivo_pdf);
         $this->assertSame($pdf, Storage::disk('phase2-rehearsal')->get('public/fichas/fixture.pdf'));
         $this->assertDatabaseCount('reportes', 1);
+    }
+
+    public function test_cli_blocks_a_batch_with_an_unavailable_source_until_that_source_is_restored(): void
+    {
+        $disk = Storage::disk('phase2-rehearsal');
+        $sourceFile = 'public/fichas/retained.pdf';
+        $pdf = "%PDF-1.4\nRetained rehearsal fixture\n%%EOF";
+        $disk->put($sourceFile, $pdf);
+        $report = ReporteModel::create(['nombre_indicador' => 'Reporte del lote', 'departamento_id' => $this->department->id,
+            'fecha_publicacion' => '2026-09-11', 'ficha_indicador' => '/api/reportes/fichas/retained.pdf']);
+        $articleDecision = $this->decision($this->article());
+        $reportDecision = [...$this->decision($report), 'estado' => 'PUBLICACION',
+            'state_decision' => 'Approved for the synthetic rehearsal.',
+            'file' => ['source' => $sourceFile, 'sha256' => hash('sha256', $pdf)]];
+        $plan = $this->manifest([$articleDecision, $reportDecision]);
+        $disk->put('batch.json', json_encode($plan, JSON_THROW_ON_ERROR));
+        $manifest = $disk->path('batch.json');
+        $targetFile = 'publicaciones/phase2-legacy/'.$reportDecision['target_id'].'.pdf';
+        $reason = 'Restore the missing legacy source table in the disposable database before retrying.';
+
+        Schema::rename('reportes', 'rehearsal_reportes');
+        $this->assertSame(1, Artisan::call('publications:rehearse-legacy', ['action' => 'preview', '--manifest' => $manifest]));
+        $preview = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['ready', 'blocked'], array_column($preview['rows'], 'status'));
+        $this->assertSame($reason, $preview['rows'][1]['reason']);
+        $this->assertFalse($preview['source_tables_retained']);
+        $this->artisan('publications:rehearse-legacy', ['action' => 'apply', '--manifest' => $manifest])
+            ->expectsOutputToContain('Run preview to review blockers')->assertFailed();
+        $this->assertDatabaseCount('observatorio_publicaciones', 0);
+        $this->assertDatabaseCount('phase2_publication_imports', 0);
+        $disk->assertMissing($targetFile);
+
+        $articlePlan = $this->manifest([$articleDecision]);
+        $this->assertFalse($this->service->apply($articlePlan)['source_tables_retained']);
+        $this->assertSame(1, $this->service->rollback($articlePlan['batch_id'])['removed']);
+        Schema::rename('rehearsal_reportes', 'reportes');
+        $this->assertSame(2, $this->service->apply($plan)['imported']);
+        $this->assertSame($pdf, $disk->get($targetFile));
+
+        Schema::rename('reportes', 'rehearsal_reportes');
+        $rollback = ['action' => 'rollback', '--batch' => $plan['batch_id']];
+        $this->artisan('publications:rehearse-legacy', $rollback)->expectsOutputToContain($reason)->assertFailed();
+        $this->assertDatabaseCount('observatorio_publicaciones', 2);
+        $this->assertDatabaseCount('publication_origins', 2);
+        $this->assertDatabaseCount('phase2_publication_imports', 2);
+        $this->assertSame($pdf, $disk->get($targetFile));
+
+        Schema::rename('rehearsal_reportes', 'reportes');
+        $this->artisan('publications:rehearse-legacy', $rollback)->assertSuccessful();
+        $this->assertDatabaseCount('observatorio_publicaciones', 0);
+        $this->assertDatabaseCount('publication_origins', 0);
+        $this->assertDatabaseCount('phase2_publication_imports', 0);
+        $this->assertDatabaseHas('reportes', ['id' => $report->id]);
+        $this->assertSame($pdf, $disk->get($sourceFile));
+        $disk->assertMissing($targetFile);
+    }
+
+    public function test_rehearsal_catalog_marks_the_comparison_incomplete_if_a_source_is_unavailable(): void
+    {
+        Schema::rename('articulos', 'rehearsal_articulos');
+
+        $this->expectException(LegacyRehearsalBlocked::class);
+        $this->expectExceptionMessage('Restore both legacy source tables before comparing the complete catalog.');
+        app(RehearsalPublicationCatalog::class)->query();
     }
 
     public function test_missing_owner_department_date_and_unknown_states_require_explicit_decisions(): void

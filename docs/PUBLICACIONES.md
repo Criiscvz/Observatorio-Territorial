@@ -30,6 +30,10 @@ Los estados de Observatorios son **En revisión**, **Publicado**, **Suspendido**
 
 En el portal público puedes buscar y consultar las publicaciones visibles en las pestañas de artículos, reportes y libros. La biblioteca pagina los resultados. La lectura de archivos respeta la visibilidad del observatorio y la opción **Solo para suscriptores**. El lector muestra la ficha y, para PDF con índice, sus entradas de navegación.
 
+En una copia local restaurada, `PUBLICATIONS_CATALOG_UNIFIED_ONLY=true` permite ensayar el catálogo público y sus conteos usando solo publicaciones unificadas. Compara los resultados con `false`, el valor predeterminado. Antes de usar este modo en otro entorno, concilia las filas antiguas y sus referencias a archivos en ese entorno. Las fichas emitidas conservan su ruta y permisos, y la opción no modifica las tablas.
+
+La ruta histórica `GET /api/reportes/fichas/{filename}` resuelve las fichas migradas con `publication_origins` y sirve el PDF actual de la publicación con sus permisos vigentes. Mientras exista `reportes`, la ruta comprueba referencias compartidas y admite las fichas pendientes de migración. Antes de retirar esa tabla, verifica en una copia reciente que cada ficha emitida tenga una correspondencia única, considerando también los reportes privados y eliminados. En ausencia de `reportes`, una ficha sin correspondencia devuelve `404`.
+
 ## Atlas
 
 1. En la sección **Atlas** del panel administrativo, abre una categoría y selecciona **Agregar Atlas**. El formulario usa esa categoría como destino. Si accedes desde el formulario general de Atlas, primero selecciona la categoría.

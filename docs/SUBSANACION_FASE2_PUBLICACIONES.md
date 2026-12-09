@@ -36,6 +36,8 @@ php artisan publications:inventory --json
 
 El comando solo consulta y devuelve agregados: registros activos/eliminados, ausencia de observatorio/fecha, categoría, visibilidad privada, referencias inválidas y colisiones de ID con la tabla destino. No imprime títulos, autores, contraseñas ni URLs privadas y no habilita migraciones. Los modelos antiguos carecen de propietario: cualquier registro activo requiere una decisión trazable; no se asignará al primer administrador encontrado.
 
+Si falta una tabla antigua, el inventario conserva los conteos de las tablas disponibles y de `observatorio_publicaciones`. En JSON, `legacy.articulos` o `legacy.reportes` valen `null` cuando la tabla correspondiente está ausente. Esa ausencia también deja `legacy_owner_decisions_required` en `null` y `source_tables_retained` en `false`. Una tabla existente y vacía tiene `total: 0`.
+
 ## Consumidores identificados
 
 | Consumidor | Situación/tratamiento |
