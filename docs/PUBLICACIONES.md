@@ -30,7 +30,9 @@ Los estados de Observatorios son **En revisión**, **Publicado**, **Suspendido**
 
 En el portal público puedes buscar y consultar las publicaciones visibles en las pestañas de artículos, reportes y libros. La biblioteca pagina los resultados. La lectura de archivos respeta la visibilidad del observatorio y la opción **Solo para suscriptores**. El lector muestra la ficha y, para PDF con índice, sus entradas de navegación.
 
-En una copia local restaurada, `PUBLICATIONS_CATALOG_UNIFIED_ONLY=true` permite ensayar el catálogo público y sus conteos usando solo publicaciones unificadas. Compara los resultados con `false`, el valor predeterminado. Antes de usar este modo en otro entorno, concilia las filas antiguas y sus referencias a archivos en ese entorno. Las fichas emitidas conservan su ruta y permisos, y la opción no modifica las tablas.
+El catálogo público y sus totales consultan `observatorio_publicaciones`. Si vas a actualizar otra instalación con registros antiguos, primero concilia sus artículos, reportes y archivos. La comparación de orígenes se puede hacer en una copia desechable con el [ensayo de migración](ENSAYO_MIGRACION_PUBLICACIONES_FASE2.md).
+
+Si necesitas volver a una versión anterior que todavía usa `PUBLICATIONS_CATALOG_UNIFIED_ONLY`, mantén esa opción en `true` mientras falten los nombres originales de las tablas. El catálogo unificado actual funciona con la configuración predeterminada.
 
 La ruta histórica `GET /api/reportes/fichas/{filename}` resuelve las fichas migradas con `publication_origins` y sirve el PDF actual de la publicación con sus permisos vigentes. Mientras exista `reportes`, la ruta comprueba referencias compartidas y admite las fichas pendientes de migración. Antes de retirar esa tabla, verifica en una copia reciente que cada ficha emitida tenga una correspondencia única, considerando también los reportes privados y eliminados. En ausencia de `reportes`, una ficha sin correspondencia devuelve `404`.
 
