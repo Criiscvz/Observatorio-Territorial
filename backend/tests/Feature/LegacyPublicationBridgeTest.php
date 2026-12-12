@@ -62,12 +62,11 @@ class LegacyPublicationBridgeTest extends TestCase
         return [$model, ObservatorioPublicacion::findOrFail($decision['target_id']), $plan];
     }
 
-    public static function publicationReadModes(): array
+    public static function legacyTableStates(): array
     {
         return [
-            'combined catalog' => [false, false],
-            'unified catalog' => [true, false],
-            'unified catalog without reportes' => [true, true],
+            'legacy tables retained' => [false],
+            'both legacy tables absent' => [true],
         ];
     }
 
@@ -81,10 +80,11 @@ class LegacyPublicationBridgeTest extends TestCase
 
         $catalog = '/api/publico/publicaciones';
         $stats = '/api/publico/estadisticas';
+        $this->app->bind(PublicPublicationCatalog::class, RehearsalPublicationCatalog::class);
         $combined = $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 2);
         $totals = $this->getJson($stats)->assertOk()->assertJsonPath('articulos', 1)->assertJsonPath('reportes', 1);
 
-        config(['publications.catalog_unified_only' => true]);
+        $this->app->bind(PublicPublicationCatalog::class);
         $this->getJson($catalog)->assertOk()->assertExactJson($combined->json());
         $this->getJson($stats)->assertOk()->assertExactJson($totals->json());
         $this->getJson($catalog.'?categoria_id='.$category)->assertOk()->assertJsonCount(1, 'data')
@@ -205,12 +205,12 @@ class LegacyPublicationBridgeTest extends TestCase
         $this->assertDatabaseCount('publication_origins', 1);
     }
 
-    #[DataProvider('publicationReadModes')]
-    public function test_private_and_subscriber_destinations_keep_authorization_on_catalog_and_files(bool $unifiedOnly, bool $withoutLegacyReports): void
+    #[DataProvider('legacyTableStates')]
+    public function test_private_and_subscriber_destinations_keep_authorization_on_catalog_and_files(bool $withoutLegacyTables): void
     {
-        config(['publications.catalog_unified_only' => $unifiedOnly]);
         [, $p] = $this->convert('reportes', ['visibilidad' => 'suscriptor']);
-        if ($withoutLegacyReports) {
+        if ($withoutLegacyTables) {
+            Schema::rename('articulos', 'rehearsal_articulos');
             Schema::rename('reportes', 'rehearsal_reportes');
         }
         $download = '/api/departamentos/publicaciones/'.$p->id.'/download';
@@ -271,12 +271,12 @@ class LegacyPublicationBridgeTest extends TestCase
             ->assertJsonPath('data.0.id', $p->id)->assertJsonPath('data.0.categoria_id', null)->assertJsonPath('data.0.categoria', null);
     }
 
-    #[DataProvider('publicationReadModes')]
-    public function test_current_and_legacy_pdf_urls_share_bytes_and_reader_headers(bool $unifiedOnly, bool $withoutLegacyReports): void
+    #[DataProvider('legacyTableStates')]
+    public function test_current_and_legacy_pdf_urls_share_bytes_and_reader_headers(bool $withoutLegacyTables): void
     {
-        config(['publications.catalog_unified_only' => $unifiedOnly]);
         [, $publication] = $this->convert('reportes');
-        if ($withoutLegacyReports) {
+        if ($withoutLegacyTables) {
+            Schema::rename('articulos', 'rehearsal_articulos');
             Schema::rename('reportes', 'rehearsal_reportes');
         }
         $current = $this->get('/api/departamentos/publicaciones/'.$publication->id.'/download')->assertOk();
