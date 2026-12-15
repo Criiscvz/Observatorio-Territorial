@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Application\Publicaciones\PublicPublicationCatalog;
+use App\Application\Publicaciones\RehearsalPublicationCatalog;
 use App\Infrastructure\Persistence\Eloquent\Models\ArticuloModel;
 use App\Infrastructure\Persistence\Eloquent\Models\ReporteModel;
 use App\Models\Departamento;
@@ -11,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -33,24 +36,25 @@ class PublicPublicationCatalogTest extends TestCase
         ], ...$extra]);
     }
 
-    public function test_mixed_sources_are_paginated_in_sql_and_ties_are_stable(): void
+    public function test_unified_publications_are_paginated_in_sql_and_ties_are_stable(): void
     {
         $d = $this->department();
         for ($i = 0; $i < 22; $i++) {
             $this->publication($d, ['titulo' => 'Artículo '.$i, 'created_at' => '2026-10-01 12:00:00']);
         }
-        ArticuloModel::create(['departamento_id' => $d->id, 'titulo' => 'Artículo antiguo', 'estado' => 'PUBLICADO']);
-        ReporteModel::create(['departamento_id' => $d->id, 'nombre_indicador' => 'Reporte antiguo']);
+        $this->publication($d, ['tipo' => 'REPORTE']);
         $this->publication($d, ['tipo' => 'LIBRO']);
         DB::enableQueryLog();
         $url = '/api/publico/publicaciones?departamento_id='.$d->id;
-        $first = $this->getJson($url)->assertOk()->assertJsonCount(20, 'data')->assertJsonPath('meta.total', 25)
-            ->assertJsonPath('meta.per_page', 20)->assertJsonPath('counts.ARTICULO', 23)->assertJsonPath('counts.LIBRO', 1)->json('data');
+        $first = $this->getJson($url)->assertOk()->assertJsonCount(20, 'data')->assertJsonPath('meta.total', 24)
+            ->assertJsonPath('meta.per_page', 20)->assertJsonPath('counts.ARTICULO', 22)
+            ->assertJsonPath('counts.REPORTE', 1)->assertJsonPath('counts.LIBRO', 1)->json('data');
         $sql = array_column(DB::getQueryLog(), 'query');
-        $this->assertTrue((bool) array_filter($sql, fn ($q) => str_contains(strtolower($q), 'union all') && str_contains(strtolower($q), 'limit 20')));
-        $second = $this->getJson($url.'&page=2')->assertOk()->assertJsonCount(5, 'data')->json('data');
+        DB::disableQueryLog();
+        $this->assertTrue((bool) array_filter($sql, fn ($q) => str_contains(strtolower($q), 'observatorio_publicaciones') && str_contains(strtolower($q), 'limit 20')));
+        $second = $this->getJson($url.'&page=2')->assertOk()->assertJsonCount(4, 'data')->json('data');
         $keys = array_column([...$first, ...$second], 'resource_key');
-        $this->assertCount(25, array_unique($keys));
+        $this->assertCount(24, array_unique($keys));
         $this->assertSame(array_column($first, 'resource_key'), array_column($this->getJson($url)->json('data'), 'resource_key'));
         $this->getJson($url.'&tipo=LIBRO')->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 1);
     }
@@ -72,37 +76,54 @@ class PublicPublicationCatalogTest extends TestCase
         $this->getJson('/api/publico/publicaciones?departamento_id='.$private->id)->assertNotFound();
     }
 
-    public function test_unified_mode_serves_the_catalog_and_totals_without_either_legacy_table(): void
+    public function test_catalog_statistics_management_and_pdfs_work_by_default_without_legacy_tables(): void
     {
+        config(['filesystems.default' => 'local']);
+        Storage::fake('local');
+        $publicPdf = "%PDF-1.4\nPublic fixture\n%%EOF";
+        $privatePdf = "%PDF-1.4\nPrivate fixture\n%%EOF";
+        Storage::disk('local')->put('test.pdf', $publicPdf);
+        Storage::disk('local')->put('draft.pdf', $privatePdf);
+
         $department = $this->department();
         $article = $this->publication($department);
         $this->publication($department, ['tipo' => 'REPORTE']);
+        $draft = $this->publication($department, ['estado' => 'EN_REVISION', 'archivo_pdf' => 'draft.pdf', 'nombre_archivo_original' => 'draft.pdf']);
         $this->publication($this->department(false), ['tipo' => 'LIBRO']);
         ArticuloModel::create(['departamento_id' => $department->id, 'titulo' => 'Pendiente de conciliar', 'estado' => 'PUBLICADO']);
         ReporteModel::create(['departamento_id' => $department->id, 'nombre_indicador' => 'Reporte pendiente de conciliar']);
 
         $catalog = '/api/publico/publicaciones?departamento_id='.$department->id;
         $stats = '/api/publico/estadisticas';
-        $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 4);
-        $this->getJson($stats)->assertOk()->assertJsonPath('articulos', 2)->assertJsonPath('reportes', 2);
+        $management = '/api/departamentos/'.$department->id.'/biblioteca/publicaciones';
+        $publicDownload = '/api/departamentos/publicaciones/'.$article->id.'/download';
+        $privateDownload = '/api/departamentos/publicaciones/'.$draft->id.'/download?context=management';
+        $catalogBefore = $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 2)->json();
+        $statsBefore = $this->getJson($stats)->assertOk()->assertJsonPath('articulos', 1)
+            ->assertJsonPath('reportes', 1)->assertJsonPath('libros', 0)->json();
 
-        config(['publications.catalog_unified_only' => true]);
         Schema::rename('articulos', 'rehearsal_articulos');
         Schema::rename('reportes', 'rehearsal_reportes');
         try {
+            $this->getJson($catalog)->assertOk()->assertExactJson($catalogBefore);
+            $this->getJson($stats)->assertOk()->assertExactJson($statsBefore);
             $this->getJson($catalog.'&tipo=ARTICULO&q=PEREZ')->assertOk()->assertJsonCount(1, 'data')
                 ->assertJsonPath('data.0.id', $article->id)->assertJsonPath('counts.ARTICULO', 1)
                 ->assertJsonPath('counts.REPORTE', 1)->assertJsonPath('counts.LIBRO', 0);
-            $this->getJson($stats)->assertOk()
-                ->assertJsonPath('articulos', 1)->assertJsonPath('reportes', 1)->assertJsonPath('libros', 0);
+            $this->get($publicDownload)->assertOk()->assertStreamedContent($publicPdf);
+            $this->getJson($management)->assertUnauthorized();
+            $this->getJson($privateDownload)->assertNotFound();
+
+            Sanctum::actingAs(User::factory()->create(['rol' => 'ADMIN']));
+            $this->getJson($management.'?tipo=ARTICULO')->assertOk()
+                ->assertJsonPath('meta.total', 2)->assertJsonPath('counts.REPORTE', 1);
+            $this->getJson($management.'/'.$draft->id)->assertOk()
+                ->assertJsonPath('data.id', $draft->id)->assertJsonPath('data.estado', 'EN_REVISION');
+            $this->get($privateDownload)->assertOk()->assertStreamedContent($privatePdf);
         } finally {
             Schema::rename('rehearsal_reportes', 'reportes');
             Schema::rename('rehearsal_articulos', 'articulos');
         }
-
-        config(['publications.catalog_unified_only' => false]);
-        $this->getJson($catalog)->assertOk()->assertJsonPath('meta.total', 4);
-        $this->getJson($stats)->assertOk()->assertJsonPath('articulos', 2)->assertJsonPath('reportes', 2);
     }
 
     public function test_explicit_contract_redacts_private_fields_and_editor_is_not_a_subscriber(): void
@@ -178,7 +199,7 @@ class PublicPublicationCatalogTest extends TestCase
         $this->assertDatabaseCount('rehearsal_articulos', 1);
     }
 
-    public function test_category_filter_and_source_keys_preserve_colliding_ids_without_guessing_duplicates(): void
+    public function test_rehearsal_category_filter_and_source_keys_preserve_colliding_ids(): void
     {
         $d = $this->department();
         $category = \Illuminate\Support\Str::uuid()->toString();
@@ -186,6 +207,8 @@ class PublicPublicationCatalogTest extends TestCase
         $p = $this->publication($d);
         $legacy = ArticuloModel::create(['departamento_id' => $d->id, 'categoria_id' => $category, 'titulo' => 'Otro origen', 'estado' => 'PUBLICADO']);
         $legacy->update(['id' => $p->id]);
+        config(['publications.legacy_rehearsal_enabled' => true, 'filesystems.default' => 'phase2-rehearsal']);
+        $this->app->bind(PublicPublicationCatalog::class, RehearsalPublicationCatalog::class);
         $this->getJson('/api/publico/publicaciones?departamento_id='.$d->id)->assertJsonPath('meta.total', 2);
         $this->getJson('/api/publico/publicaciones?categoria_id='.$category)->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.origen', 'articulos')->assertJsonPath('data.0.categoria.nombre', 'Investigación')

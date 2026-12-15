@@ -530,6 +530,8 @@ class LegacyPublicationRehearsalTest extends TestCase
 
     public function test_catalog_and_legacy_file_keep_department_and_subscriber_restrictions(): void
     {
+        $this->app->bind(PublicPublicationCatalog::class, RehearsalPublicationCatalog::class);
+
         $this->article(['visibilidad' => 'suscriptor']);
         $report = ReporteModel::create(['nombre_indicador' => 'Protected report', 'departamento_id' => $this->department->id,
             'visibilidad' => 'suscriptor', 'ficha_indicador' => '/api/reportes/fichas/old.pdf']);
