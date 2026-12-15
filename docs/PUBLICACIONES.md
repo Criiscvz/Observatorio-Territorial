@@ -32,6 +32,8 @@ En el portal público puedes buscar y consultar las publicaciones visibles en la
 
 El catálogo público y sus totales consultan `observatorio_publicaciones`. Si vas a actualizar otra instalación con registros antiguos, primero concilia sus artículos, reportes y archivos. La comparación de orígenes se puede hacer en una copia desechable con el [ensayo de migración](ENSAYO_MIGRACION_PUBLICACIONES_FASE2.md).
 
+La migración de cierre de NC-04 retira `articulos` y `reportes` al ejecutar `php artisan migrate`. Las instalaciones que ya retiraron esas tablas pueden aplicarla. Si alguna tabla contiene filas, incluso eliminadas lógicamente, la migración se detiene antes de retirar cualquiera de las dos. La reversión recrea las tablas vacías.
+
 Si necesitas volver a una versión anterior que todavía usa `PUBLICATIONS_CATALOG_UNIFIED_ONLY`, mantén esa opción en `true` mientras falten los nombres originales de las tablas. El catálogo unificado actual funciona con la configuración predeterminada.
 
 La ruta histórica `GET /api/reportes/fichas/{filename}` resuelve las fichas migradas con `publication_origins` y sirve el PDF actual de la publicación con sus permisos vigentes. Mientras exista `reportes`, la ruta comprueba referencias compartidas y admite las fichas pendientes de migración. Antes de retirar esa tabla, verifica en una copia reciente que cada ficha emitida tenga una correspondencia única, considerando también los reportes privados y eliminados. En ausencia de `reportes`, una ficha sin correspondencia devuelve `404`.

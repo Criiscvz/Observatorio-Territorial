@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\LegacyPublicationTables;
 use Tests\TestCase;
 
 class PublicPublicationCatalogTest extends TestCase
@@ -61,6 +62,7 @@ class PublicPublicationCatalogTest extends TestCase
 
     public function test_visibility_is_applied_before_calculating_public_totals(): void
     {
+        LegacyPublicationTables::retirement()->down();
         $public = $this->department(); $private = $this->department(false); $deleted = $this->department(); $deleted->delete();
         $this->publication($public);
         foreach ([$private, $deleted] as $d) {
@@ -78,6 +80,7 @@ class PublicPublicationCatalogTest extends TestCase
 
     public function test_catalog_statistics_management_and_pdfs_work_by_default_without_legacy_tables(): void
     {
+        LegacyPublicationTables::retirement()->down();
         config(['filesystems.default' => 'local']);
         Storage::fake('local');
         $publicPdf = "%PDF-1.4\nPublic fixture\n%%EOF";
@@ -161,6 +164,7 @@ class PublicPublicationCatalogTest extends TestCase
 
     public function test_inventory_reports_legacy_blockers_without_changing_any_record(): void
     {
+        LegacyPublicationTables::retirement()->down();
         $article = ArticuloModel::create(['titulo' => 'Conservar íntegro', 'estado' => 'BORRADOR', 'visibilidad' => 'privado']);
         $before = $article->fresh()->getAttributes();
         $this->assertSame(0, Artisan::call('publications:inventory', ['--json' => true]));
@@ -176,6 +180,7 @@ class PublicPublicationCatalogTest extends TestCase
 
     public function test_inventory_distinguishes_unavailable_sources_and_keeps_unified_totals(): void
     {
+        LegacyPublicationTables::retirement()->down();
         $publication = $this->publication($this->department());
         $before = $publication->fresh()->getAttributes();
         ArticuloModel::create(['titulo' => 'Synthetic source retained', 'estado' => 'BORRADOR']);
@@ -201,6 +206,7 @@ class PublicPublicationCatalogTest extends TestCase
 
     public function test_rehearsal_category_filter_and_source_keys_preserve_colliding_ids(): void
     {
+        LegacyPublicationTables::retirement()->down();
         $d = $this->department();
         $category = \Illuminate\Support\Str::uuid()->toString();
         DB::table('categorias_dataset')->insert(['id' => $category, 'nombre' => 'Investigación', 'codigo' => 'investigacion']);

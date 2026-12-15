@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -108,8 +109,8 @@ class PublicationReviewWorkflowTest extends TestCase
                 $this->assertNull($p->fresh()->fecha_revision);
             }
         }
-        $this->assertDatabaseCount('articulos', 0);
-        $this->assertDatabaseCount('reportes', 0);
+        $this->assertFalse(Schema::hasTable('articulos'));
+        $this->assertFalse(Schema::hasTable('reportes'));
     }
 
     public function test_editor_corrections_preserve_a_decision_and_rejection_blocks_updates(): void
