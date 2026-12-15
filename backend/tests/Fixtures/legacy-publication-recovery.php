@@ -38,6 +38,8 @@ if ($action === 'seed') {
         throw new RuntimeException('Fixture seeding requires an empty disposable database.');
     }
     Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+    require_once dirname(__DIR__).'/Support/LegacyPublicationTables.php';
+    Tests\Support\LegacyPublicationTables::retirement()->down();
     $service->prepare();
     $department = App\Models\Departamento::create(['nombre' => 'Synthetic recovery', 'codigo_interno' => 'RECOVERY', 'publico' => true]);
     $category = (string) Illuminate\Support\Str::uuid();

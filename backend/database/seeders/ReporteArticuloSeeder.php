@@ -7,6 +7,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\CategoriaDatasetModel;
 use App\Infrastructure\Persistence\Eloquent\Models\DepartamentoModel;
 use App\Infrastructure\Persistence\Eloquent\Models\ReporteModel;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ReporteArticuloSeeder extends Seeder
@@ -18,6 +19,12 @@ class ReporteArticuloSeeder extends Seeder
     {
         if (app()->environment('production')) {
             $this->command?->info('Seeder de artículos y reportes de demostración omitido en producción.');
+
+            return;
+        }
+
+        if (! Schema::hasTable('articulos') || ! Schema::hasTable('reportes')) {
+            $this->command?->info('Las tablas históricas ya se retiraron. Se omiten sus datos de demostración.');
 
             return;
         }

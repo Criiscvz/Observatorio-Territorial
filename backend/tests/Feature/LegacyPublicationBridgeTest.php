@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\LegacyPublicationTables;
 use Tests\TestCase;
 
 class LegacyPublicationBridgeTest extends TestCase
@@ -31,6 +32,7 @@ class LegacyPublicationBridgeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        LegacyPublicationTables::retirement()->down();
         config(['publications.legacy_rehearsal_enabled' => true, 'filesystems.default' => 'phase2-rehearsal']);
         Storage::fake('phase2-rehearsal');
         app(LegacyPublicationRehearsal::class)->prepare();

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Tests\Support\LegacyPublicationTables;
 use Tests\TestCase;
 
 class LegacyPublicationRehearsalTest extends TestCase
@@ -31,6 +32,7 @@ class LegacyPublicationRehearsalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        LegacyPublicationTables::retirement()->down();
         config(['publications.legacy_rehearsal_enabled' => true, 'filesystems.default' => 'phase2-rehearsal']);
         Storage::fake('phase2-rehearsal');
         $this->service = app(LegacyPublicationRehearsal::class);
